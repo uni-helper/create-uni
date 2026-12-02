@@ -33,6 +33,3 @@ jobs:
 
       - name: ESLint
         run: pnpm lint
-
-      - name: cargo fmt
-        run: cd packages/gui && cargo fmt --check

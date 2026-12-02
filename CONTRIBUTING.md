@@ -6,12 +6,10 @@
 
 | 工具 | 版本 | 出处 |
 | :---: | :---: | :--- |
-| Node.js | 24.x | CI 矩阵（`.github/workflows/*_test.yml`、`lint.yml`）。仓库没有 `.node-version`，根 `package.json` 也没有 `engines`，本地用其他版本一般不报错，但 CI 只验证 24 |
+| Node.js | 24.x | CI 矩阵（`.github/workflows/*_test.yml`、`lint.yml`）。仓库没有 `.node-version`，根 `package.json` 也没有 `engines`，本地用其他版本一般不报错，但 CI 只验证 24。`packages/gui` 单独声明了 `node >= 24`，因为 `@webviewjs/webview` 要求 24+ |
 | pnpm | 12.3.4 | 根 `package.json` 的 `packageManager` 字段（`packages/config`、`packages/core`、`packages/info`、`packages/mcp`、`packages/shared` 也各自声明了同一版本） |
-| Rust | stable | 只有 `packages/gui` 需要。`.github/workflows/gui_release.yml` 用 `dtolnay/rust-toolchain@stable`，仓库没有 `rust-toolchain` 文件、`Cargo.lock` 也不入库，因此没有锁死的版本；按当前依赖解析结果最低需要 1.89 |
-| Cargo | 随 Rust 一起安装 | 同上 |
 
-`packages/core`、`packages/info`、`packages/mcp` 是纯 TypeScript + tsup，不需要 Rust。只改 CLI 时可以不装 Rust 工具链。
+`packages/core`、`packages/info`、`packages/mcp` 是纯 TypeScript + tsup；`packages/gui` 是 TypeScript + tsdown，原生窗口来自 `@webviewjs/webview` 的预编译二进制。所有包都不需要 Rust/Cargo 工具链。
 
 ## 仓库结构
 
@@ -21,11 +19,11 @@ create-uni/
 │   ├── config/     模板、插件、模块、UI 库、原子化 CSS 的选项数据（私有包，直接以源码被引用）
 │   ├── core/       脚手架本体 create-uni：解析参数、交互提问、下载/渲染模板
 │   │   └── template/  本地模板片段，EJS 渲染后拼到项目里
-│   ├── gui/        --gui 打开的桌面窗口，Rust + wry/tao/napi，另有 bin/index.cjs 作为入口
+│   ├── gui/        --gui 打开的桌面窗口，TypeScript + tsdown，基于 @webviewjs/webview
 │   ├── info/       @create-uni/info：检测 uni-app 项目的依赖、环境和 VSCode 插件
 │   ├── mcp/        @create-uni/mcp：MCP 服务，把创建项目的能力暴露给 AI 助手
 │   ├── shared/     公用方法：banner、spinner、目录非空判断（私有包）
-│   └── ui/         gui 的界面，preact + vite，构建产物内嵌进 Rust 二进制（私有包）
+│   └── ui/         gui 的界面，preact + vite，构建产物被 gui 读取（私有包）
 ├── scripts/        postinstall 的 link 脚本、dev 健康检查、uni-app 升级检测
 └── .github/        CI、发布 workflow 和截图
 ```
@@ -34,34 +32,35 @@ create-uni/
 
 ```shell
 pnpm i            # 安装依赖。postinstall 会执行 scripts/link.cjs，把 create-uni、@create-uni/info、@create-uni/gui link 到根目录
-pnpm dev          # turbo 并行跑所有包的 dev：core/info/mcp 的 tsup watch、gui 的 nodemon、ui 的 vite dev server
+pnpm dev          # turbo 并行跑所有包的 dev：core/info/mcp 的 tsup watch、gui 的 tsdown watch、ui 的 vite dev server
 ```
 
 按包单独启动：
 
 ```shell
 pnpm dev:core     # 只 watch packages/core，产物 packages/core/dist/outfile.cjs
+pnpm dev:gui      # 只 watch packages/gui（tsdown --watch → dist）
 pnpm dev:info     # 只 watch packages/info
 pnpm dev:mcp      # 只 watch packages/mcp
-pnpm dev:gui      # 只跑 packages/gui 的 nodemon（改 .rs 触发 napi 重编译）
 ```
 
-`packages/config` 和 `packages/shared` 没有构建步骤，它们的 `main` 直接指向 `src/index.ts`，改完立刻生效。
+`packages/config` 和 `packages/shared` 没有构建步骤，它们的 `main` 直接指向 `src/index.ts`，改完立刻生效。`packages/gui` 改 `src/*.ts` 后由 tsdown 重新打包，产物在 `packages/gui/dist`。
 
-`pnpm dev` 会连带启动 gui，因此本机需要 Rust；只改 CLI 时用 `pnpm dev:core` 更快。
+改 GUI 的流程：`pnpm dev`（core 以 dev 模式 watch，`--gui` 时会设置 `CREATE_UNI_GUI_DEV=1`，gui 加载 ui 的 vite dev server；同时 tsdown watch 负责 gui 的 dist），另开一个终端跑 `pnpm play --gui`。
 
 ### 构建与本地试用
 
 ```shell
-pnpm build:ui     # 先把界面构建到 packages/gui/src/ui/index.html，gui 编译时用 include_str! 内嵌
+pnpm build:ui     # 先把界面构建到 packages/gui/src/ui/index.html，非 dev 模式运行 gui 时读取它
 pnpm build:core   # 构建 create-uni CLI
-pnpm build        # turbo 全量构建（gui 会先等 packages/ui 构建完）
+pnpm build:gui    # 构建 gui 的 dist（tsdown）
+pnpm build        # turbo 全量构建（core/info/mcp/gui 的产物 + ui 的 index.html）
 pnpm play         # node ./packages/core/dist/outfile.cjs，用刚构建的产物跑一次
 ```
 
 `pnpm build:core` 之后，根目录的 `create-uni` 命令也可用（`pnpm create-uni`），参数与线上版本一致；建议在临时目录里跑，避免在仓库里生成项目。
 
-改动 gui 的界面时：先 `pnpm build:ui`，否则 `packages/gui/src/ui/index.html` 不存在，Rust 侧 `include_str!` 会编译失败。这个文件在 `.gitignore` 里，不入库。
+改动 gui 的界面时：`pnpm dev` 里 ui 的 vite dev server 会热更新，不需要先构建；只有要以非 dev 模式运行（`pnpm build:gui && pnpm build:ui` 后执行 `node packages/gui/dist/bin.cjs`）或发布时才需要构建界面。`packages/gui/src/ui/index.html` 在 `.gitignore` 里，不入库，`@create-uni/gui` 的 `prepublishOnly` 会在发布前构建 dist 和界面。
 
 模板相关的改动通常在 `packages/core/template/` 和 `packages/config/src/*.data.ts` 两处，前者是文件内容，后者是交互选项，两边要同时加。
 
@@ -69,7 +68,7 @@ pnpm play         # node ./packages/core/dist/outfile.cjs，用刚构建的产�
 
 ```shell
 pnpm lint         # eslint .（根配置 @uni-helper/eslint-config）
-pnpm lint:fix     # eslint . --fix，并顺带对 packages/gui 执行 cargo fmt
+pnpm lint:fix     # eslint . --fix
 pnpm typecheck    # tsc --noEmit
 pnpm -C packages/mcp test # vitest，packages/mcp 的单元测试（含 inline snapshot）
 ```
@@ -91,7 +90,7 @@ cd /tmp && node ~/path/to/create-uni/packages/core/dist/outfile.cjs demo --ts -m
 
 `packages/mcp` 的测试比对 inline snapshot。选项文案在 `packages/config/src/*.data.ts` 里，改了文案就要同步快照：先跑测试看差异，确认新输出正确后运行 `pnpm -C packages/mcp test -- -u`。
 
-`packages/gui` 的 Rust 部分只有 `cargo fmt` 参与 CI 检查（`lint.yml`），没有单元测试。
+`packages/gui` 没有单元测试，验证方式是 `pnpm dev`（ui 的 vite dev server + gui 的 tsdown watch）后另开终端 `pnpm play --gui`。不带配置数据直接运行 `node packages/gui/dist/bin.cjs` 只会看到内置提示页，这是预期行为。
 
 ### 提交前
 
@@ -153,7 +152,7 @@ pnpm release:gui
 | `@create-uni/mcp` | tag `mcp-v*` | `mcp_release.yml` |
 | `@create-uni/gui` | push 到 `main` 且改动落在 `packages/gui` 或 `packages/ui` | `gui_release.yml` |
 
-gui 走 napi-rs 的多平台构建（macOS x64/arm64、Windows x64/ia32/arm64），构建完成后根据提交信息里是否带形如 `0.0.7` 的版本号决定发布正式版还是 `next` 标签。
+gui 不再编译原生模块：workflow 安装依赖、构建 ui 后直接 `npm publish`，根据提交信息里是否带形如 `0.0.7` 的版本号决定发布正式版还是 `next` 标签。原生窗口二进制由依赖 `@webviewjs/webview` 在安装时按平台提供。
 
 `pnpm up` 会跑 `taze` 批量升级 `packages/core/template` 下的依赖，再用 `@dcloudio/uvm` 更新 uni-app 版本；`.github/workflows/uni-app_update.yml` 每周一自动执行，只在 `@dcloudio/uni-app` 版本变化时提 PR。
 

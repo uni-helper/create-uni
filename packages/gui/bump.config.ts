@@ -3,5 +3,5 @@ import { defineConfig } from 'bumpp'
 
 export default defineConfig({
   tag: false,
-  commit: 'v%s'
+  commit: 'v%s',
 })

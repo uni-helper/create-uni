@@ -7,6 +7,7 @@ export function actionGuiCLI() {
   // #if CREATE_UNI_DEV
   // @ts-expect-error compile
   const fullCustomCommand = 'pnpm create-uni-gui'
+  process.env.CREATE_UNI_GUI_DEV = '1'
   // #endif
 
   // #if !CREATE_UNI_DEV

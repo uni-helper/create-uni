@@ -160,7 +160,7 @@ npx @create-uni/info@latest
 | :---: | :---: |
 | [create-uni](./packages/core) | 脚手架本体，`npm create uni` 跑的就是它 |
 | [@create-uni/info](./packages/info) | 检测 uni-app 项目的依赖、环境与 VSCode 插件情况 |
-| [@create-uni/gui](./packages/gui) | `--gui` 打开的桌面窗口，Rust + WebView 实现 |
+| [@create-uni/gui](./packages/gui) | `--gui` 打开的桌面窗口，基于 [@webviewjs/webview](https://github.com/webviewjs/webview) 实现 |
 | [@create-uni/mcp](./packages/mcp) | 给 AI 助手用的 MCP 服务，暴露两个创建项目的工具 |
 
 `packages/config`、`packages/shared`、`packages/ui` 是上面几个包共用的内部包，不单独发布。
@@ -172,9 +172,9 @@ npx @create-uni/info@latest
 
 ## 🛠️ 开发
 
-- Node.js 24+（CI 矩阵，仓库未 pin 具体版本）
+- Node.js 24+（CI 矩阵，仓库未 pin 具体版本；`@create-uni/gui` 依赖的 `@webviewjs/webview` 要求 Node 24+）
 - pnpm 12.3.4（根 `package.json` 的 `packageManager`）
-- Rust stable，仅 `packages/gui` 需要；没有 pin 版本，按当前依赖解析结果需要 1.89+
+- 不需要 Rust/Cargo：原生窗口二进制由 `@webviewjs/webview` 在安装依赖时按平台提供
 
 ```shell
 pnpm i            # 安装依赖，postinstall 会把 create-uni、@create-uni/info、@create-uni/gui link 到根目录

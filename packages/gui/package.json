@@ -1,48 +1,39 @@
 {
   "name": "@create-uni/gui",
+  "type": "module",
   "version": "0.0.7",
   "license": "MIT",
-  "main": "./bin/index.cjs",
-  "bin": {
-    "create-uni-gui": "./bin/index.cjs"
-  },
-  "files": [
-    "bin/index.cjs",
-    "index.js"
-  ],
-  "napi": {
-    "name": "gui",
-    "triples": {
-      "defaults": false,
-      "additional": [
-        "aarch64-apple-darwin",
-        "aarch64-pc-windows-msvc",
-        "x86_64-apple-darwin",
-        "x86_64-pc-windows-msvc",
-        "i686-pc-windows-msvc"
-      ]
-    }
-  },
-  "engines": {
-    "node": ">= 10"
-  },
   "repository": {
     "directory": "packages/gui",
     "type": "git",
     "url": "git+https://github.com/uni-helper/create-uni.git"
   },
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.cts",
+  "bin": {
+    "create-uni-gui": "./dist/bin.cjs"
+  },
+  "files": [
+    "dist",
+    "src/ui"
+  ],
+  "engines": {
+    "node": ">= 24"
+  },
   "scripts": {
-    "artifacts": "napi artifacts",
-    "build": "napi build --platform --release",
-    "build:debug": "napi build --platform",
-    "dev": "nodemon",
-    "prepublishOnly": "napi prepublish -t npm",
-    "test": "ava",
-    "release": "bumpp",
-    "universal": "napi universal",
-    "version": "napi version"
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "pnpm build && pnpm --filter @create-uni/ui build",
+    "release": "bumpp"
+  },
+  "dependencies": {
+    "@webviewjs/webview": "^0.6.0",
+    "open": "^11.0.4"
   },
   "devDependencies": {
-    "@napi-rs/cli": "^2.18.4"
+    "@types/node": "^22.20.2",
+    "tsdown": "^0.23.7",
+    "typescript": "^6.0.3"
   }
 }

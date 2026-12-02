@@ -1,29 +1,29 @@
 # @create-uni/gui
 
-`create-uni --gui` 打开的桌面窗口。Rust（`tao` 事件循环 + `wry` WebView + `rfd` 文件选择框）用 napi-rs 编成 Node 原生模块，界面是 `packages/ui` 打出来的单个 HTML。
+`create-uni --gui` 打开的桌面窗口。TypeScript 实现，用 tsdown 打成 CJS（`dist/index.cjs`、`dist/bin.cjs`）：`@webviewjs/webview`（内置 `tao`/`wry` 的预编译二进制）开一个 375×667 无边框窗口，界面是 `packages/ui` 打出来的单个 HTML。
 
 ## 命令
 
 ```bash
-pnpm build:ui                    # 前置：必须先跑，否则 Rust 侧编译失败
-pnpm -C packages/gui build       # napi build --platform --release
-pnpm -C packages/gui build:debug # 不带 --release，nodemon 用的就是这个
-pnpm -C packages/gui dev         # nodemon：watch src/*.rs，改动后重跑 build:debug
-pnpm -C packages/gui artifacts   # 把各平台 .node 收进 npm/ 子包（发布流程用）
+pnpm build:gui                # 根目录：cd packages/gui && tsdown → dist
+pnpm -C packages/gui dev      # tsdown --watch
+pnpm build:ui                 # 构建界面到 packages/gui/src/ui/index.html（非 dev 模式运行/发布前需要）
+pnpm dev                      # core/info/mcp/gui watch + ui 的 vite dev server
+pnpm play --gui               # 另开终端，经 CLI 打开窗口（dev 构建会加载 vite server）
 ```
 
-`pnpm dev:gui` 是根目录的等价写法。ESLint 忽略整个 `packages/gui`，TypeScript 检查不覆盖它。
-
-端到端验证：`pnpm build:core && pnpm play --gui`。
+bin 指向 `dist/bin.cjs`，所以运行前要先有 `dist`（`pnpm build:gui`，或 `pnpm dev` 里的 tsdown watch）。直接验证需要完整的配置 JSON（`templateList` / `plugin` / `module` / `css` / `ui` 五个数组）。不带 `CREATE_UNI_GUI_INPUT` 直接运行只会看到内置提示页，这是预期行为。
 
 ## 关键约束
 
-- **`src/ui/index.html` 必须有**。`src/lib.rs` 里有一行无条件的 `const HTML_CONTENT: &str = include_str!("ui/index.html");`，即使 debug 构建根本不用它，文件缺失也会让 `cargo build` 立刻失败，报错指向 `lib.rs` 而不是界面代码。该文件由 `pnpm build:ui` 生成（`packages/ui/vite.config.ts` 的 `outDir`），被 `packages/gui/.gitignore` 排除。
-- **debug 和 release 加载的界面来源不同**：`#[cfg(debug_assertions)]` 走 `http://localhost:4006/`（`packages/ui` 的 vite dev server，改界面时两个一起开），`#[cfg(not(debug_assertions))]` 才用内嵌的 `HTML_CONTENT`。所以 `pnpm dev:gui` 之前要先 `pnpm build:ui` 一次，之后界面热更新不用重编 Rust。
-- **跨进程通信靠环境变量和 stdout**：`packages/core` 把选项列表 JSON 塞进 `CREATE_UNI_GUI_INPUT` 再 spawn 本包，Rust 侧拼成 `window.create_uni_data=<json>` 初始化脚本注入页面。用户确认后，Rust 在 `"install"` 分支打印 JSON 并关闭窗口，`packages/core` 的 `command/actions/gui.ts` 读 stdout 解析。stdout 上只能有这一条 JSON，其他调试输出一律用 `eprintln!`。
-- `window.create_uni_current_dir` 是启动时的工作目录，前端用它拼默认路径；Windows 反斜杠要转义，处理在 `final_string` 的 `format!` 和 `pathEvent` 的 `evaluate_script` 里。
-- **`Cargo.lock` 不入库**，每次构建重新解析依赖，因此没有可引用的 MSRV：CI 用 `dtolnay/rust-toolchain@stable`，按当前依赖图最低需要 1.89。
+- **跨进程通信靠环境变量和 stdout**：`packages/core` 把选项列表 JSON 塞进 `CREATE_UNI_GUI_INPUT` 再 spawn 本包，`src/index.ts` 把它拼成 `window.create_uni_data=...` 的 preload 注入页面（当前目录注入 `window.create_uni_current_dir`）。用户确认后，`install` 分支把 JSON 写到 stdout 再关窗，`packages/core` 的 `command/actions/gui.ts` 读 stdout 解析。stdout 上只能有这一条 JSON，其他调试输出不要用 stdout。
+- **dev 和发布模式加载的界面来源不同**：core 的 dev 分支（`// #if CREATE_UNI_DEV`）会设置 `CREATE_UNI_GUI_DEV=1`，`src/index.ts` 先探测 `http://localhost:4006/`，可达就走 vite dev server（`packages/ui`，带 DevTools），否则显示提示页；非 dev 模式用 `readFileSync` 读同包的 `src/ui/index.html`。该文件由 `pnpm build:ui` 生成、被 `.gitignore` 排除，发布时 `prepublishOnly` 会构建 dist 和界面。
+- **失败时不白屏**：无 `CREATE_UNI_GUI_INPUT`、JSON 缺字段、界面未构建、dev server 未启动时，`src/index.ts` 加载内置提示页（带关闭按钮）；页面脚本抛错时 preload 注入的监听会盖一层错误覆盖层。排查 GUI 先看这两处。
+- **IPC 协议**：页面用 `window.ipc.postMessage('event|payload')`，`src/index.ts` 按第一个 `|` 拆开。事件名约定在 `packages/ui/src/constants/USER_EVENT.ts`，加事件要两边一起改。
+- **选目录没有跨平台 Node 原生 API**：macOS 走 `osascript`（`choose folder`），Windows 走 PowerShell 的 `FolderBrowserDialog`，Linux 先试 `zenity` 再试 `kdialog`。选择结果通过 `evaluateScript` 以 `pathEvent` CustomEvent 回传页面。
+- **`@webviewjs/webview` 要求 Node >= 24**，`package.json` 的 `engines` 同步声明；各平台二进制由它的 optionalDependencies 在安装时提供，所以本包和 CI 都不需要 Rust 工具链。
+- `src/bin.ts`（产物 `dist/bin.cjs`）只做一件事：调用 `createWebview()`。
 
 ## 发布
 
-`gui_release.yml` 在 push 到 main 且动了 `packages/gui` 或 `packages/ui` 时触发，按 5 个 triple 构建（macOS x64/arm64、Windows x64/ia32/arm64），上传 artifact 后由 `napi artifacts` 收进 `npm/` 下的平台子包再 `npm publish`。平台子包名单在 `package.json` 的 `napi.triples.additional`，加平台要同时改这里和 workflow 的矩阵。
+`gui_release.yml` 在 push 到 main 且动了 `packages/gui` 或 `packages/ui` 时触发：安装依赖、`pnpm build:ui` 后直接 `npm publish`（提交信息带裸版本号发正式版，否则发 `next`），`prepublishOnly` 会先跑 tsdown 和界面构建。没有平台矩阵，也不需要预编译产物。

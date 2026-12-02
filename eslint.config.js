@@ -8,7 +8,7 @@ export default uni({
   markdown: false,
   ignores: [
     'dist/outfile.cjs',
-    'packages/gui',
+    'packages/gui/src/ui',
     'packages/core/template/**/*.test.js',
   ],
 })

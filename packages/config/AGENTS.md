@@ -21,7 +21,7 @@
 `value` 是这条数据的主键，三处都读它，改名字会同时影响这三处：
 
 - `packages/core`：`validateArgv.ts` 用它校验参数，模板目录名也用它（`plugin/<value>`、`module/<value>`、`UI/<value>`）
-- `packages/gui`：`command/actions/gui.ts` 把整个列表序列化成 JSON 传给 Rust 侧的 WebView
+- `packages/gui`：`command/actions/gui.ts` 把整个列表序列化成 JSON 传给 `@create-uni/gui` 的 WebView
 - `packages/mcp`：`schemas.ts` 用 `getConfigValuesAsEnum` 生成 Zod enum，把它暴露给 AI
 
 新增一条选项时，除了加数据，还要加对应的模板目录（`packages/core/template/plugin|module|UI/<value>`），并把它加进 `.github/workflows/core_test.yml` 的参数矩阵，否则不会被 CI 覆盖。

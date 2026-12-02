@@ -22,8 +22,8 @@
       ]
     },
     "@create-uni/gui#build": {
-      "dependsOn": [
-        "@create-uni/ui#build"
+      "outputs": [
+        "dist/**"
       ]
     },
     "build": {
