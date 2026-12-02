@@ -62,6 +62,7 @@ jobs:
   test:
     needs: build
     strategy:
+      fail-fast: false
       matrix:
         flag-for-ts: ['', --ts]
         flag-for-eslint: [-e]
@@ -110,7 +111,21 @@ jobs:
 
       - name: 使用npm安装项目依赖
         working-directory: ../sample-project
-        run: npm install --no-frozen-lockfile
+        shell: bash
+        env:
+          # 提高 npm 传输层重试次数，缓解 registry 连接空闲超时（EIDLETIMEOUT）
+          npm_config_fetch_retries: '5'
+          npm_config_fetch_retry_mintimeout: '20000'
+          npm_config_fetch_retry_maxtimeout: '120000'
+        run: |
+          for attempt in 1 2 3; do
+            if npm install --no-frozen-lockfile; then
+              exit 0
+            fi
+            echo "npm install 第 ${attempt} 次失败，30 秒后重试……"
+            sleep 30
+          done
+          exit 1
 
       - name: 移除node_modules
         working-directory: ../sample-project
