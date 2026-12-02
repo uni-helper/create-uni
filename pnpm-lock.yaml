@@ -245,6 +245,9 @@ importers:
       pngjs:
         specifier: ^7.0.0
         version: 7.0.0
+      terser:
+        specifier: ^5.51.2
+        version: 5.51.2
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(@volar/typescript@2.4.30(typescript@6.0.3))(@vue/language-core@3.3.14)(typescript@6.0.3)(vue-tsc@3.3.14(typescript@6.0.3))

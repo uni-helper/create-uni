@@ -5,7 +5,8 @@ export default defineConfig({
   format: ['cjs'],
   platform: 'node',
   target: 'node24',
-  dts: true,
+  dts: false,
+  minify: true,
   copy: [
     { from: 'assets/icon.png', to: 'dist' },
     { from: 'assets/icon.rgba', to: 'dist' },

@@ -9,7 +9,6 @@
     "url": "git+https://github.com/uni-helper/create-uni.git"
   },
   "main": "./dist/index.cjs",
-  "types": "./dist/index.d.cts",
   "bin": {
     "create-uni-gui": "./dist/bin.cjs"
   },
@@ -43,6 +42,7 @@
     "@vitejs/plugin-vue": "^6.1.0",
     "concurrently": "^9.2.4",
     "pngjs": "^7.0.0",
+    "terser": "^5.51.2",
     "tsdown": "^0.23.7",
     "typescript": "^6.0.3",
     "unocss": "^66.13.0",
