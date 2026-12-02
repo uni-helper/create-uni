@@ -1,52 +1,31 @@
-name: create-uni/gui CI
-permissions:
-  contents: write
-  id-token: write
+name: create-uni/gui release CI
+
 on:
   push:
-    branches:
-      - main
-    tags-ignore:
-      - '**'
-    paths:
-      - 'packages/gui/**'
-      - .github/workflows/gui_release.yml
-  pull_request: null
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+    tags:
+      - 'gui-v*'
+
 jobs:
-  publish:
-    name: Publish
+  release:
+    name: Release
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+      id-token: write
+
     steps:
-      - uses: actions/checkout@v7
-      - name: setup pnpm
-        uses: pnpm/action-setup@v6
-      - name: Setup node
-        uses: actions/setup-node@v7
+      - name: Setup JS
+        uses: sxzz/workflows/setup-js@v1
         with:
-          node-version: 24.x
-          cache: pnpm
+          fetch-all: true
 
-      - name: Install dependencies
-        run: pnpm install
-
-      - name: Publish
-        working-directory: packages/gui
-        run: |
-          npm config set provenance true
-          if git log -1 --pretty=%B | grep "^v\?[0-9]\+\.[0-9]\+\.[0-9]\+$";
-          then
-            echo "//registry.npmjs.org/:_authToken=$NPM_TOKEN" >> ~/.npmrc
-            npm publish --access public
-          elif git log -1 --pretty=%B | grep "^v\?[0-9]\+\.[0-9]\+\.[0-9]\+";
-          then
-            echo "//registry.npmjs.org/:_authToken=$NPM_TOKEN" >> ~/.npmrc
-            npm publish --tag next --access public
-          else
-            echo "Not a release, skipping publish"
-          fi
+      - name: Generate GitHub Changelog
+        run: pnpx changelogithub
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_AUTH_TOKEN }}
+
+      - name: Publish to NPM
+        working-directory: packages/gui
+        run: pnpm publish --access public --no-git-checks

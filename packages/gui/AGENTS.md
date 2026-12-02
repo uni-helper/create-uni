@@ -34,4 +34,4 @@ bin 指向 `dist/bin.cjs`，所以运行前要先有 `dist`（`pnpm build:gui`�
 
 ## 发布
 
-`gui_release.yml` 在 push 到 main 且动了 `packages/gui` 时触发：安装依赖后直接 `npm publish`（提交信息带裸版本号发正式版，否则发 `next`），`prepublishOnly` 会先跑 `pnpm build` 生成 dist 和界面。没有平台矩阵，也不需要预编译产物。
+`gui_release.yml` 在 push `gui-v*` tag 时触发（`bump.config.ts` 配置为 `tag: 'gui-v%s'`，即 `pnpm release:gui` 打出的 tag）：`sxzz/workflows/setup-js` 安装依赖后直接 `pnpm publish --access public --no-git-checks`，走 npm trusted publishing（OIDC + `id-token: write`），不需要 NPM_TOKEN；`prepublishOnly` 会先跑 `pnpm build` 生成 dist 和界面。没有平台矩阵，也不需要预编译产物。

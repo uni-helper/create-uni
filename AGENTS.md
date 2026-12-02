@@ -67,6 +67,6 @@ pnpm up               # 升级 packages/core/template 依赖（taze）+ uni-app 
 - `packages/mcp/test/promptBuilder.test.ts` 用 inline snapshot 断言提示词文案。改动 `packages/config/src/*.data.ts` 的 `description` 会连带改动快照，先跑测试看差异再 `-u`。
 - `packages/core`、`packages/info` 没有单元测试，验证方式是构建后真的生成一个项目（CI 用参数矩阵跑 `node packages/core/dist/outfile.cjs`）。
 - 提交信息用 Conventional Commits（`feat:`、`fix:`、`chore:`、`ci:` 等），`pre-commit` 由 `simple-git-hooks` 跑 `lint-staged`（只做 `eslint --fix`）。
-- 版本互相独立：四个包各自 `bumpp`，tag 前缀分别是 `core-v*`、`info-v*`、`mcp-v*`；gui 在 push 到 main 时由 `gui_release.yml` 发布，提交信息带裸版本号发正式版，否则发 `next`。
+- 版本互相独立：四个包各自 `bumpp`，tag 前缀分别是 `core-v*`、`info-v*`、`mcp-v*`、`gui-v*`；对应 release workflow 在 tag push 时用 `pnpm publish` + OIDC trusted publishing 发布，不需要 NPM_TOKEN。
 - `pnpm-workspace.yaml` 里设了 `minimumReleaseAgeExclude: ['@types/node@22.20.2']` 和 `trustPolicy: off`；新依赖装不上或版本被卡住时先看这里。
 - `packages/gui` 改 `src/*.ts` 后由 tsdown watch 重新打包；改 `ui/` 下的界面源码时 `vite build --watch` 会把单文件 HTML 重新写进 `dist/ui`，刷新窗口即可看到。它的原生窗口来自 `@webviewjs/webview` 预编译二进制，不需要 Rust 工具链。只想跑 CLI 时用 `pnpm dev:core`。

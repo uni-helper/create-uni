@@ -148,9 +148,9 @@ pnpm release:gui
 | `create-uni` | tag `core-v*` | `core_release.yml` |
 | `@create-uni/info` | tag `info-v*` | `info_release.yml` |
 | `@create-uni/mcp` | tag `mcp-v*` | `mcp_release.yml` |
-| `@create-uni/gui` | push 到 `main` 且改动落在 `packages/gui` | `gui_release.yml` |
+| `@create-uni/gui` | tag `gui-v*` | `gui_release.yml` |
 
-gui 不再编译原生模块：workflow 安装依赖后直接 `npm publish`（`prepublishOnly` 会构建 dist 和界面），根据提交信息里是否带形如 `0.0.7` 的版本号决定发布正式版还是 `next` 标签。原生窗口二进制由依赖 `@webviewjs/webview` 在安装时按平台提供。
+gui 不再编译原生模块：workflow 安装依赖后直接 `pnpm publish`（`prepublishOnly` 会构建 dist 和界面），通过 npm trusted publishing（OIDC）发布，不需要 NPM_TOKEN。原生窗口二进制由依赖 `@webviewjs/webview` 在安装时按平台提供。
 
 `pnpm up` 会跑 `taze` 批量升级 `packages/core/template` 下的依赖，再用 `@dcloudio/uvm` 更新 uni-app 版本；`.github/workflows/uni-app_update.yml` 每周一自动执行，只在 `@dcloudio/uni-app` 版本变化时提 PR。
 
