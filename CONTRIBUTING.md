@@ -19,11 +19,10 @@ create-uni/
 │   ├── config/     模板、插件、模块、UI 库、原子化 CSS 的选项数据（私有包，直接以源码被引用）
 │   ├── core/       脚手架本体 create-uni：解析参数、交互提问、下载/渲染模板
 │   │   └── template/  本地模板片段，EJS 渲染后拼到项目里
-│   ├── gui/        --gui 打开的桌面窗口，TypeScript + tsdown，基于 @webviewjs/webview
+│   ├── gui/        --gui 打开的桌面窗口，TypeScript + tsdown，基于 @webviewjs/webview；ui/ 是内置界面源码（preact + vite）
 │   ├── info/       @create-uni/info：检测 uni-app 项目的依赖、环境和 VSCode 插件
 │   ├── mcp/        @create-uni/mcp：MCP 服务，把创建项目的能力暴露给 AI 助手
-│   ├── shared/     公用方法：banner、spinner、目录非空判断（私有包）
-│   └── ui/         gui 的界面，preact + vite，构建产物被 gui 读取（私有包）
+│   └── shared/     公用方法：banner、spinner、目录非空判断（私有包）
 ├── scripts/        postinstall 的 link 脚本、dev 健康检查、uni-app 升级检测
 └── .github/        CI、发布 workflow 和截图
 ```
@@ -32,35 +31,34 @@ create-uni/
 
 ```shell
 pnpm i            # 安装依赖。postinstall 会执行 scripts/link.cjs，把 create-uni、@create-uni/info、@create-uni/gui link 到根目录
-pnpm dev          # turbo 并行跑所有包的 dev：core/info/mcp 的 tsup watch、gui 的 tsdown watch、ui 的 vite dev server
+pnpm dev          # turbo 并行跑所有包的 dev：core/info/mcp 的 tsup watch、gui 的 tsdown + 界面 vite build watch
 ```
 
 按包单独启动：
 
 ```shell
 pnpm dev:core     # 只 watch packages/core，产物 packages/core/dist/outfile.cjs
-pnpm dev:gui      # 只 watch packages/gui（tsdown --watch → dist）
+pnpm dev:gui      # 只 watch packages/gui（tsdown --watch + 界面 vite build --watch）
 pnpm dev:info     # 只 watch packages/info
 pnpm dev:mcp      # 只 watch packages/mcp
 ```
 
-`packages/config` 和 `packages/shared` 没有构建步骤，它们的 `main` 直接指向 `src/index.ts`，改完立刻生效。`packages/gui` 改 `src/*.ts` 后由 tsdown 重新打包，产物在 `packages/gui/dist`。
+`packages/config` 和 `packages/shared` 没有构建步骤，它们的 `main` 直接指向 `src/index.ts`，改完立刻生效。`packages/gui` 改 `src/*.ts` 后由 tsdown 重新打包，产物在 `packages/gui/dist`；改 `packages/gui/ui` 下的界面源码后由 `vite build --watch` 重新写 `packages/gui/dist/ui/index.html`。
 
-改 GUI 的流程：`pnpm dev`（core 以 dev 模式 watch，`--gui` 时会设置 `CREATE_UNI_GUI_DEV=1`，gui 加载 ui 的 vite dev server；同时 tsdown watch 负责 gui 的 dist），另开一个终端跑 `pnpm play --gui`。
+改 GUI 的流程：`pnpm dev`（core 以 dev 模式 watch；gui 同时跑 tsdown watch 和界面构建 watch，`--gui` 时会设置 `CREATE_UNI_GUI_DEV=1` 打开 DevTools），另开一个终端跑 `pnpm play --gui`。
 
 ### 构建与本地试用
 
 ```shell
-pnpm build:ui     # 先把界面构建到 packages/gui/src/ui/index.html，非 dev 模式运行 gui 时读取它
 pnpm build:core   # 构建 create-uni CLI
-pnpm build:gui    # 构建 gui 的 dist（tsdown）
-pnpm build        # turbo 全量构建（core/info/mcp/gui 的产物 + ui 的 index.html）
+pnpm build:gui    # 构建 gui 的 dist 和界面（dist/ui/index.html）
+pnpm build        # turbo 全量构建（core/info/mcp 的产物 + gui 的 dist 和界面）
 pnpm play         # node ./packages/core/dist/outfile.cjs，用刚构建的产物跑一次
 ```
 
 `pnpm build:core` 之后，根目录的 `create-uni` 命令也可用（`pnpm create-uni`），参数与线上版本一致；建议在临时目录里跑，避免在仓库里生成项目。
 
-改动 gui 的界面时：`pnpm dev` 里 ui 的 vite dev server 会热更新，不需要先构建；只有要以非 dev 模式运行（`pnpm build:gui && pnpm build:ui` 后执行 `node packages/gui/dist/bin.cjs`）或发布时才需要构建界面。`packages/gui/src/ui/index.html` 在 `.gitignore` 里，不入库，`@create-uni/gui` 的 `prepublishOnly` 会在发布前构建 dist 和界面。
+改动 gui 的界面时：`pnpm dev` 里界面的 `vite build --watch` 会把新的单文件 HTML 写进 `packages/gui/dist/ui`，刷新窗口即可看到；只有要以非 dev 模式运行（`pnpm build:gui` 后执行 `node packages/gui/dist/bin.cjs`）或发布时才需要手动构建。`packages/gui/dist` 在 `.gitignore` 里，不入库，`@create-uni/gui` 的 `prepublishOnly` 会在发布前构建 dist 和界面。
 
 模板相关的改动通常在 `packages/core/template/` 和 `packages/config/src/*.data.ts` 两处，前者是文件内容，后者是交互选项，两边要同时加。
 
@@ -90,7 +88,7 @@ cd /tmp && node ~/path/to/create-uni/packages/core/dist/outfile.cjs demo --ts -m
 
 `packages/mcp` 的测试比对 inline snapshot。选项文案在 `packages/config/src/*.data.ts` 里，改了文案就要同步快照：先跑测试看差异，确认新输出正确后运行 `pnpm -C packages/mcp test -- -u`。
 
-`packages/gui` 没有单元测试，验证方式是 `pnpm dev`（ui 的 vite dev server + gui 的 tsdown watch）后另开终端 `pnpm play --gui`。不带配置数据直接运行 `node packages/gui/dist/bin.cjs` 只会看到内置提示页，这是预期行为。
+`packages/gui` 没有单元测试，验证方式是 `pnpm dev`（gui 的 tsdown watch + 界面 `vite build --watch`）后另开终端 `pnpm play --gui`。不带配置数据直接运行 `node packages/gui/dist/bin.cjs` 只会看到内置提示页，这是预期行为。
 
 ### 提交前
 
@@ -150,9 +148,9 @@ pnpm release:gui
 | `create-uni` | tag `core-v*` | `core_release.yml` |
 | `@create-uni/info` | tag `info-v*` | `info_release.yml` |
 | `@create-uni/mcp` | tag `mcp-v*` | `mcp_release.yml` |
-| `@create-uni/gui` | push 到 `main` 且改动落在 `packages/gui` 或 `packages/ui` | `gui_release.yml` |
+| `@create-uni/gui` | push 到 `main` 且改动落在 `packages/gui` | `gui_release.yml` |
 
-gui 不再编译原生模块：workflow 安装依赖、构建 ui 后直接 `npm publish`，根据提交信息里是否带形如 `0.0.7` 的版本号决定发布正式版还是 `next` 标签。原生窗口二进制由依赖 `@webviewjs/webview` 在安装时按平台提供。
+gui 不再编译原生模块：workflow 安装依赖后直接 `npm publish`（`prepublishOnly` 会构建 dist 和界面），根据提交信息里是否带形如 `0.0.7` 的版本号决定发布正式版还是 `next` 标签。原生窗口二进制由依赖 `@webviewjs/webview` 在安装时按平台提供。
 
 `pnpm up` 会跑 `taze` 批量升级 `packages/core/template` 下的依赖，再用 `@dcloudio/uvm` 更新 uni-app 版本；`.github/workflows/uni-app_update.yml` 每周一自动执行，只在 `@dcloudio/uni-app` 版本变化时提 PR。
 

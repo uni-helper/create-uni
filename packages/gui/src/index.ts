@@ -1,12 +1,10 @@
 import type { BrowserWindow, IpcMessage, Webview } from '@webviewjs/webview'
 import { execFile } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import http from 'node:http'
 import { join } from 'node:path'
 import process from 'node:process'
 import { Application } from '@webviewjs/webview'
 
-const DEV_SERVER_URL = 'http://localhost:4006/'
 const DATA_KEYS = ['templateList', 'plugin', 'module', 'css', 'ui'] as const
 
 interface GuiInput {
@@ -36,30 +34,21 @@ export function createWebview(): void {
   }
 
   const preload = buildPreload(cwd, data)
-
-  if (process.env.CREATE_UNI_GUI_DEV) {
-    isReachable(DEV_SERVER_URL).then((ready) => {
-      if (!ready) {
-        showFallback(win, cwd, 'UI 开发服务器未启动。', '请先运行 <code>pnpm dev</code>，再重新打开窗口。')
-        return
-      }
-      try {
-        bindIpc(win.createWebview({ url: DEV_SERVER_URL, preload, enableDevtools: true }), win, cwd)
-      }
-      catch {}
-    })
-    app.run()
-    return
-  }
+  const isDev = Boolean(process.env.CREATE_UNI_GUI_DEV)
 
   const html = readIndexHtml()
   if (!html) {
-    showFallback(win, cwd, '界面尚未构建。', '请先运行 <code>pnpm build:ui</code>。')
+    showFallback(
+      win,
+      cwd,
+      '界面尚未构建。',
+      isDev ? '请先运行 <code>pnpm dev</code>，等界面构建完成后再重新打开窗口。' : '请先运行 <code>pnpm build:gui</code>。',
+    )
     app.run()
     return
   }
 
-  bindIpc(win.createWebview({ html, preload }), win, cwd)
+  bindIpc(win.createWebview({ html, preload, enableDevtools: isDev }), win, cwd)
   app.run()
 }
 
@@ -127,7 +116,7 @@ function readInput(): GuiInput {
 
 function readIndexHtml(): string | null {
   try {
-    return readFileSync(join(__dirname, '..', 'src', 'ui', 'index.html'), 'utf8')
+    return readFileSync(join(__dirname, 'ui', 'index.html'), 'utf8')
   }
   catch {
     return null
@@ -204,20 +193,6 @@ button {
 </main>
 </body>
 </html>`
-}
-
-function isReachable(url: string, timeout = 1500): Promise<boolean> {
-  return new Promise((resolve) => {
-    const request = http.get(url, (response) => {
-      response.resume()
-      resolve(true)
-    })
-    request.on('error', () => resolve(false))
-    request.setTimeout(timeout, () => {
-      request.destroy()
-      resolve(false)
-    })
-  })
 }
 
 function openBrowser(url: string): void {

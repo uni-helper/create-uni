@@ -31,7 +31,6 @@
     "build:core": "cd ./packages/core && pnpm build",
     "build:gui": "cd ./packages/gui && pnpm build",
     "build:info": "cd ./packages/info && pnpm build",
-    "build:ui": "cd ./packages/ui && pnpm build",
     "build:mcp": "cd ./packages/mcp && pnpm build",
     "release:core": "cd ./packages/core && pnpm release",
     "release:info": "cd ./packages/info && pnpm release",

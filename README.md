@@ -163,7 +163,7 @@ npx @create-uni/info@latest
 | [@create-uni/gui](./packages/gui) | `--gui` 打开的桌面窗口，基于 [@webviewjs/webview](https://github.com/webviewjs/webview) 实现 |
 | [@create-uni/mcp](./packages/mcp) | 给 AI 助手用的 MCP 服务，暴露两个创建项目的工具 |
 
-`packages/config`、`packages/shared`、`packages/ui` 是上面几个包共用的内部包，不单独发布。
+`packages/config`、`packages/shared` 是上面几个包共用的内部包，不单独发布；`@create-uni/gui` 的界面源码在同包的 `packages/gui/ui` 里。
 
 ## 🎨 默认背景
 

@@ -5,19 +5,21 @@
     /* Preact Config */
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
-    "baseUrl": ".",
     "module": "ESNext",
     "moduleResolution": "bundler",
     "paths": {
-      "react": ["./node_modules/preact/compat/"],
-      "react-dom": ["./node_modules/preact/compat/"],
+      "react": ["../node_modules/preact/compat"],
+      "react-dom": ["../node_modules/preact/compat"],
       "@/*": ["./src/*"]
     },
+    "types": ["vite/client"],
     "allowJs": true,
     "checkJs": true,
+    // 界面代码尚未按 strict 清理，保持合并前的检查强度
+    "strict": false,
     "noEmit": true,
     "skipLibCheck": true
 
   },
-  "include": ["node_modules/vite/client.d.ts", "**/*"]
+  "include": ["**/*"]
 }

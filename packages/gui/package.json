@@ -14,17 +14,19 @@
     "create-uni-gui": "./dist/bin.cjs"
   },
   "files": [
-    "dist",
-    "src/ui"
+    "dist"
   ],
   "engines": {
     "node": ">= 24"
   },
   "scripts": {
-    "build": "tsdown",
-    "dev": "tsdown --watch",
-    "typecheck": "tsc --noEmit",
-    "prepublishOnly": "pnpm build && pnpm --filter @create-uni/ui build",
+    "build": "pnpm build:ui && tsdown",
+    "build:ui": "cd ui && vite build",
+    "dev": "concurrently -k -n gui,ui -c blue,green \"pnpm dev:gui\" \"pnpm dev:ui\"",
+    "dev:gui": "tsdown --watch",
+    "dev:ui": "cd ui && vite build --watch --mode development",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p ui",
+    "prepublishOnly": "pnpm build",
     "release": "bumpp"
   },
   "dependencies": {
@@ -32,8 +34,34 @@
     "open": "^11.0.4"
   },
   "devDependencies": {
+    "@create-uni/config": "workspace:*",
+    "@preact/preset-vite": "^2.9.3",
+    "@radix-ui/react-checkbox": "^1.1.3",
+    "@radix-ui/react-context-menu": "^2.2.4",
+    "@radix-ui/react-dialog": "^1.1.4",
+    "@radix-ui/react-dropdown-menu": "^2.1.4",
+    "@radix-ui/react-label": "^2.1.1",
+    "@radix-ui/react-popover": "^1.1.4",
+    "@radix-ui/react-radio-group": "^1.2.2",
+    "@radix-ui/react-select": "^2.1.4",
+    "@radix-ui/react-slot": "^1.1.1",
     "@types/node": "^22.20.2",
+    "ansi-to-react": "^6.1.6",
+    "autoprefixer": "^10.4.20",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "1.0.0",
+    "concurrently": "^9.2.4",
+    "lucide-react": "^0.469.0",
+    "postcss": "^8.4.49",
+    "preact": "^10.25.3",
+    "tailwind-merge": "^2.6.0",
+    "tailwindcss": "^3.4.17",
+    "tailwindcss-animate": "^1.0.7",
     "tsdown": "^0.23.7",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vaul": "^1.1.2",
+    "vite": "^6.0.4",
+    "vite-plugin-singlefile": "^2.1.0"
   }
 }

@@ -4,7 +4,8 @@ import { defineConfig } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  root: __dirname,
   resolve: {
     alias: {
       '@': resolve(__dirname, './src'),
@@ -14,16 +15,14 @@ export default defineConfig({
     preact(),
     viteSingleFile(),
   ],
-  server: {
-    port: 4006,
-  },
   build: {
-    outDir: './../gui/src/ui',
-    emptyOutDir: false,
+    outDir: resolve(__dirname, '../dist/ui'),
+    emptyOutDir: true,
+    minify: mode === 'development' ? false : 'esbuild',
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
       },
     },
   },
-})
+}))
