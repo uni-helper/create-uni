@@ -38,7 +38,7 @@ onUnmounted(() => document.removeEventListener('click', closeMenu))
 
 <template>
   <div
-    class="flex h-[100vh] flex-col overflow-y-auto bg-white text-zinc-900 transition-colors duration-200 dark:bg-zinc-900 dark:text-zinc-100"
+    class="app-shell flex h-[100vh] flex-col overflow-y-auto bg-white text-zinc-900 transition-colors duration-200 dark:bg-zinc-900 dark:text-zinc-100"
     @contextmenu.prevent="openMenu"
   >
     <AppHeader />

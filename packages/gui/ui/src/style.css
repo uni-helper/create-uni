@@ -4,6 +4,22 @@ body,
   height: 100%;
 }
 
+/* 窗口只有在 macOS 上才开了透明，只有这时页面背景能透出桌面 */
+html.platform-darwin,
+html.platform-darwin body {
+  background: transparent;
+}
+
+html.platform-darwin .app-shell {
+  border-radius: 10px;
+}
+
+/* 抽屉是 fixed 定位，不受 .app-shell 的 overflow 裁剪，自己补底部圆角 */
+html.platform-darwin .app-drawer {
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+
 @keyframes create-uni-sheet-up {
   from {
     transform: translateY(100%);
@@ -28,4 +44,42 @@ body,
 
 .animate-create-fade {
   animation: create-uni-fade-in 0.15s ease-out;
+}
+
+/* 主题切换：View Transition 快照从点击位置做圆形扩散/收缩 */
+html.theme-switching * {
+  transition: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+  animation: create-uni-clip 0.5s ease-in;
+}
+
+html.dark::view-transition-old(root) {
+  z-index: 9999;
+  animation: create-uni-clip 0.5s ease-in reverse;
+}
+
+html.dark::view-transition-new(root) {
+  z-index: 1;
+  animation: none;
+}
+
+@keyframes create-uni-clip {
+  from {
+    clip-path: circle(0% at var(--x) var(--y));
+  }
+  to {
+    clip-path: circle(var(--r) at var(--x) var(--y));
+  }
 }

@@ -8,6 +8,9 @@ import { Application } from '@webviewjs/webview'
 
 const DATA_KEYS = ['templateList', 'plugin', 'module', 'css', 'ui'] as const
 
+// macOS 的无边框窗口没有系统圆角，只有开透明后页面 CSS 画的圆角才可见
+const IS_MACOS = process.platform === 'darwin'
+
 // 界面按苹果手机（iPhone SE/8 的 16:9）的宽高比排版，窗口只能等比缩放
 const ASPECT_RATIO = 9 / 16
 const DEFAULT_WINDOW_WIDTH = 375
@@ -35,6 +38,7 @@ export function createWebview(): void {
     resizable: true,
     maximizable: false,
     decorations: false,
+    transparent: IS_MACOS,
   })
   win.setMinSize(MIN_WINDOW_WIDTH, Math.round(MIN_WINDOW_WIDTH / ASPECT_RATIO), true)
 
@@ -63,7 +67,7 @@ export function createWebview(): void {
     return
   }
 
-  bindIpc(win.createWebview({ html, preload, enableDevtools: isDev }), win, cwd)
+  bindIpc(win.createWebview({ html, preload, enableDevtools: isDev, transparent: IS_MACOS }), win, cwd)
   app.run()
 }
 
@@ -242,6 +246,7 @@ function readIndexHtml(): string | null {
 
 function buildPreload(cwd: string, data: string): string {
   return `window.create_uni_current_dir = ${JSON.stringify(cwd)};
+window.create_uni_platform = ${JSON.stringify(process.platform)};
 window.create_uni_data = ${data};
 addEventListener('error', (event) => {
   if (!event.error && event.message === 'Script error.')
@@ -263,7 +268,7 @@ function show_create_uni_error(text) {
 
 function showFallback(win: BrowserWindow, cwd: string, message: string, hint: string): void {
   try {
-    bindIpc(win.createWebview({ html: fallbackHtml(message, hint) }), win, cwd)
+    bindIpc(win.createWebview({ html: fallbackHtml(message, hint), transparent: IS_MACOS }), win, cwd)
   }
   catch {}
 }
@@ -274,7 +279,8 @@ function fallbackHtml(message: string, hint: string): string {
 <head>
 <meta charset="utf-8">
 <style>
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; height: 100%;${IS_MACOS ? ' background: transparent;' : ''} }
+${IS_MACOS ? 'body { border-radius: 10px; overflow: hidden; }' : ''}
 body {
   display: grid;
   place-items: center;

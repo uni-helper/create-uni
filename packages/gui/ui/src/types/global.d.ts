@@ -13,6 +13,7 @@ declare global {
       ui: Options[]
     }
     create_uni_current_dir: string
+    create_uni_platform: string
   }
 
   interface PathEventDetail {

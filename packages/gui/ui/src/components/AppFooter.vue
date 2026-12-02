@@ -3,10 +3,39 @@ import { ref } from 'vue'
 import { USER_EVENT } from '@/constants/USER_EVENT'
 
 const dark = ref(document.documentElement.classList.contains('dark'))
+let transitionSeq = 0
 
-function toggleDark() {
-  dark.value = !dark.value
-  document.documentElement.classList.toggle('dark', dark.value)
+function applyDark(next: boolean) {
+  dark.value = next
+  document.documentElement.classList.toggle('dark', next)
+}
+
+function toggleDark(event: MouseEvent) {
+  const next = !dark.value
+  if (!document.startViewTransition) {
+    applyDark(next)
+    return
+  }
+
+  const x = event.clientX
+  const y = event.clientY
+  const root = document.documentElement
+  root.style.setProperty('--x', `${x}px`)
+  root.style.setProperty('--y', `${y}px`)
+  root.style.setProperty(
+    '--r',
+    `${Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))}px`,
+  )
+
+  // 快照在 transition-colors 渐变结束前拍摄，需临时禁用过渡才能拍到最终配色；
+  // 连续点击时旧过渡会先 finished，用序号保证只清理最新一次
+  const id = ++transitionSeq
+  root.classList.add('theme-switching')
+  const cleanup = () => {
+    if (id === transitionSeq)
+      root.classList.remove('theme-switching')
+  }
+  document.startViewTransition(() => applyDark(next)).finished.then(cleanup, cleanup)
 }
 
 function openUrl(url: string) {
