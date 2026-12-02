@@ -1,6 +1,6 @@
 # @create-uni/gui
 
-`create-uni --gui` 打开的桌面窗口。TypeScript 实现，用 tsdown 打成 CJS（`dist/index.cjs`、`dist/bin.cjs`）：`@webviewjs/webview`（内置 `tao`/`wry` 的预编译二进制）开一个 375×667 无边框窗口，界面源码在 `ui/`，由 Vite 打成单个 `dist/ui/index.html` 后加载。
+`create-uni --gui` 打开的桌面窗口。TypeScript 实现，用 tsdown 打成 CJS（`dist/index.cjs`、`dist/bin.cjs`）：`@webviewjs/webview`（内置 `tao`/`wry` 的预编译二进制）开一个 375×667（iPhone SE 16:9）无边框、等比缩放窗口，界面源码在 `ui/`，由 Vite 打成单个 `dist/ui/index.html` 后加载。
 
 ## 命令
 
@@ -22,6 +22,8 @@ bin 指向 `dist/bin.cjs`，所以运行前要先有 `dist`（`pnpm build:gui`�
 - **tsdown 只清理自己的产物**：`tsdown.config.ts` 的 `clean` 限定为 `dist/*.cjs`、`dist/*.d.cts`，不要改回 `true`，否则 watch 重建会删掉 `dist/ui`。
 - **失败时不白屏**：无 `CREATE_UNI_GUI_INPUT`、JSON 缺字段、界面未构建时，`src/index.ts` 加载内置提示页（带关闭按钮）；页面脚本抛错时 preload 注入的监听会盖一层错误覆盖层。排查 GUI 先看这两处。
 - **IPC 协议**：页面用 `window.ipc.postMessage('event|payload')`，`src/index.ts` 按第一个 `|` 拆开。事件名约定在 `ui/src/constants/USER_EVENT.ts`，加事件要两边一起改。
+- **窗口等比缩放**：窗口必须用逻辑像素创建（`logical: true`，默认是物理像素，HiDPI 屏上会小一半）。宽高比固定为 iPhone SE 的 16:9（默认 375×667，`ASPECT_RATIO` 常量）。Tao 没有原生宽高比约束：`bindProportionalResize` 监听 `resize`，按变化更大的那条边判断拖动意图，把尺寸校正回该比例（宽度 281 到主屏高度 95% 对应的宽度），再用 `webview.zoom(宽度 / 375)` 让界面整体等比放大/缩小，界面始终按 375×667 的 CSS 视口排版。`maximizable: false` 防止最大化破坏比例；`setMinSize` 对程序化 `setSize` 不生效，上下限由校正逻辑自己夹住。
+- **两套图标资源**：`assets/icon.png`（256px 量化 PNG）给 macOS `setDockIcon`，它只收编码后的图片；`assets/icon.rgba`（64×64 原始 RGBA，16 KB）给 Windows/Linux `setWindowIcon`，运行时直接读字节，不依赖解码库。改 `icon.png` 后要跑 `pnpm -C packages/gui icon:rgba` 重新生成（pngjs 只是该脚本的 devDependency）。
 - **选目录没有跨平台 Node 原生 API**：macOS 走 `osascript`（`choose folder`），Windows 走 PowerShell 的 `FolderBrowserDialog`，Linux 先试 `zenity` 再试 `kdialog`。选择结果通过 `evaluateScript` 以 `pathEvent` CustomEvent 回传页面。
 - **`@webviewjs/webview` 要求 Node >= 24**，`package.json` 的 `engines` 同步声明；各平台二进制由它的 optionalDependencies 在安装时提供，所以本包和 CI 都不需要 Rust 工具链。
 - `src/bin.ts`（产物 `dist/bin.cjs`）只做一件事：调用 `createWebview()`。

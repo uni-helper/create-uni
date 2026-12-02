@@ -46,7 +46,7 @@ pnpm up               # 升级 packages/core/template 依赖（taze）+ uni-app 
 | `packages/config/src/*.data.ts` | 模板/插件/模块/UI/CSS 的选项数据。CLI、GUI、MCP 三处都读这里 |
 | `packages/info/src/` | 读 `@dcloudio/uni-app` 依赖与环境、VSCode/Volar 插件，输出项目体检报告 |
 | `packages/mcp/src/` | MCP 服务，暴露 `create-with-template`、`create-custom` 两个工具 |
-| `packages/gui/src/index.ts` | `@webviewjs/webview` 开 375×667 无边框窗口：preload 注入选项、IPC 处理安装/拖拽/开浏览器/选目录，stdout 回传 JSON；tsdown 产出 `dist/index.cjs`，bin 是 `dist/bin.cjs` |
+| `packages/gui/src/index.ts` | `@webviewjs/webview` 开 375×667 无边框窗口（iPhone SE 16:9、逻辑像素，可拖拽边缘等比缩放、界面同步缩放）：preload 注入选项、IPC 处理安装/拖拽/开浏览器/选目录，stdout 回传 JSON；tsdown 产出 `dist/index.cjs`，bin 是 `dist/bin.cjs` |
 | `packages/gui/ui/src/` | gui 界面的 Vue Vapor 应用（`<script setup vapor>` + UnoCSS），`vite-plugin-singlefile` 打成单个 `dist/ui/index.html` |
 | `packages/shared/src/` | banner 打印、spinner、目录非空判断 |
 

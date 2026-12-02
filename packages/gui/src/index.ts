@@ -1,4 +1,5 @@
 import type { BrowserWindow, IpcMessage, Webview } from '@webviewjs/webview'
+import type { Buffer } from 'node:buffer'
 import { execFile } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -6,6 +7,13 @@ import process from 'node:process'
 import { Application } from '@webviewjs/webview'
 
 const DATA_KEYS = ['templateList', 'plugin', 'module', 'css', 'ui'] as const
+
+// 界面按苹果手机（iPhone SE/8 的 16:9）的宽高比排版，窗口只能等比缩放
+const ASPECT_RATIO = 9 / 16
+const DEFAULT_WINDOW_WIDTH = 375
+const DEFAULT_WINDOW_HEIGHT = Math.round(DEFAULT_WINDOW_WIDTH / ASPECT_RATIO)
+const MIN_WINDOW_WIDTH = Math.round(DEFAULT_WINDOW_WIDTH * 0.75)
+const MAX_ZOOM = 2
 
 interface GuiInput {
   data?: string
@@ -17,13 +25,20 @@ export function createWebview(): void {
   const { data, error } = readInput()
 
   const app = new Application()
+  // 尺寸按逻辑像素解释（默认为物理像素，HiDPI 屏幕上会缩小一半）；
+  // 无边框窗口同样支持拖拽边缘缩放（依赖 Tao 原生行为）
   const win = app.createBrowserWindow({
     title: 'Uni Creator',
-    width: 375,
-    height: 667,
-    resizable: false,
+    width: DEFAULT_WINDOW_WIDTH,
+    height: DEFAULT_WINDOW_HEIGHT,
+    logical: true,
+    resizable: true,
+    maximizable: false,
     decorations: false,
   })
+  win.setMinSize(MIN_WINDOW_WIDTH, Math.round(MIN_WINDOW_WIDTH / ASPECT_RATIO), true)
+
+  applyWindowIcon(app, win)
 
   app.on('application-close-requested', () => app.exit())
 
@@ -52,7 +67,35 @@ export function createWebview(): void {
   app.run()
 }
 
+// macOS 无边框窗口没有标题栏图标，只能改 Dock 图标；其余平台用预生成的 RGBA 设置窗口图标
+const WINDOW_ICON_SIZE = 64
+
+function applyWindowIcon(app: Application, win: BrowserWindow): void {
+  if (process.platform === 'darwin') {
+    let png: Buffer
+    try {
+      png = readFileSync(join(__dirname, 'icon.png'))
+    }
+    catch {
+      return
+    }
+    // Dock 图标要等应用激活后再设置，提前调用会被系统覆盖回默认可执行文件图标
+    app.whenReady({ autoRun: false })
+      .then(() => app.setDockIcon(png))
+      .catch(() => {})
+    return
+  }
+
+  try {
+    const rgba = readFileSync(join(__dirname, 'icon.rgba'))
+    win.setWindowIcon(rgba, WINDOW_ICON_SIZE, WINDOW_ICON_SIZE)
+  }
+  catch {}
+}
+
 function bindIpc(webview: Webview, win: BrowserWindow, cwd: string): void {
+  bindProportionalResize(webview, win)
+
   webview.onIpcMessage((message: IpcMessage) => {
     const raw = message.body.toString()
     const separator = raw.indexOf('|')
@@ -88,6 +131,80 @@ function bindIpc(webview: Webview, win: BrowserWindow, cwd: string): void {
         win.close()
         break
     }
+  })
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}
+
+// 窗口最大宽度按主屏可用区域的 95% 计算（保持宽高比后不能超过屏高）
+function maxWindowWidth(win: BrowserWindow): number {
+  try {
+    const monitor = win.getPrimaryMonitor()
+    if (!monitor || monitor.scaleFactor <= 0)
+      return Number.POSITIVE_INFINITY
+    const maxHeight = Math.floor((monitor.size.height / monitor.scaleFactor) * 0.95)
+    const maxWidth = Math.floor((monitor.size.width / monitor.scaleFactor) * 0.95)
+    return Math.max(MIN_WINDOW_WIDTH, Math.min(maxWidth, Math.round(maxHeight * ASPECT_RATIO)))
+  }
+  catch {
+    return Number.POSITIVE_INFINITY
+  }
+}
+
+// Tao 没有原生宽高比约束：监听 resize，把尺寸校正回固定比例，
+// 同时按窗口宽度同步 webview 缩放，让界面内容跟着窗口等比放大/缩小
+function bindProportionalResize(webview: Webview, win: BrowserWindow): void {
+  const maxWidth = maxWindowWidth(win)
+  const initial = win.getInnerSize()
+  const initialScale = win.scaleFactor() || 1
+  let base = { width: initial.width / initialScale, height: initial.height / initialScale }
+  let master: 'width' | 'height' | null = null
+  let idleTimer: ReturnType<typeof setTimeout> | undefined
+
+  win.on('resize', ({ width, height }) => {
+    const scaleFactor = win.scaleFactor() || 1
+    const logicalWidth = width / scaleFactor
+    const logicalHeight = height / scaleFactor
+
+    if (master === null) {
+      const deltaWidth = Math.abs(logicalWidth - base.width)
+      const deltaHeight = Math.abs(logicalHeight - base.height)
+      if (deltaWidth === 0 && deltaHeight === 0)
+        return
+      // 先判断用户拖的是哪条边：哪边变化大就以哪边为准
+      master = deltaWidth >= deltaHeight ? 'width' : 'height'
+    }
+
+    let targetWidth: number
+    let targetHeight: number
+    if (master === 'width') {
+      targetWidth = clamp(logicalWidth, MIN_WINDOW_WIDTH, maxWidth)
+      targetHeight = Math.round(targetWidth / ASPECT_RATIO)
+    }
+    else {
+      const maxHeight = Math.round(maxWidth / ASPECT_RATIO)
+      targetHeight = clamp(logicalHeight, Math.round(MIN_WINDOW_WIDTH / ASPECT_RATIO), maxHeight)
+      targetWidth = Math.round(targetHeight * ASPECT_RATIO)
+    }
+
+    if (Math.abs(logicalWidth - targetWidth) > 0.5 || Math.abs(logicalHeight - targetHeight) > 0.5)
+      win.setSize(targetWidth, targetHeight, true)
+
+    const zoom = clamp(targetWidth / DEFAULT_WINDOW_WIDTH, MIN_WINDOW_WIDTH / DEFAULT_WINDOW_WIDTH, MAX_ZOOM)
+    try {
+      webview.zoom(zoom)
+    }
+    catch {}
+
+    clearTimeout(idleTimer)
+    idleTimer = setTimeout(() => {
+      master = null
+      const size = win.getInnerSize()
+      const scale = win.scaleFactor() || 1
+      base = { width: size.width / scale, height: size.height / scale }
+    }, 200)
   })
 }
 
