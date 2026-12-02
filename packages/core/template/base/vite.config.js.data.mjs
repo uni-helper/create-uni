@@ -7,6 +7,5 @@ export default function getData() {
     Uni()`,
     }],
     extraConfig: null,
-    dynamic: false,
   }
 }

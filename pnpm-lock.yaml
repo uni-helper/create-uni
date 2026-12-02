@@ -278,9 +278,6 @@ importers:
       '@types/envinfo':
         specifier: ^7.8.4
         version: 7.8.4
-      '@types/minimist':
-        specifier: ^1.2.5
-        version: 1.2.5
       envinfo:
         specifier: ^7.14.0
         version: 7.21.0

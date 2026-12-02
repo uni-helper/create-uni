@@ -40,7 +40,6 @@
   "devDependencies": {
     "@create-uni/shared": "workspace:*",
     "@types/envinfo": "^7.8.4",
-    "@types/minimist": "^1.2.5",
     "envinfo": "^7.14.0",
     "kolorist": "^1.8.0",
     "path-exists": "^5.0.0"

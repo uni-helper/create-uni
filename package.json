@@ -23,7 +23,6 @@
     "create"
   ],
   "scripts": {
-    "dev:shared": "turbo dev --filter=./packages/shared",
     "dev:core": "turbo dev --filter=./packages/core",
     "dev:gui": "turbo dev --filter=./packages/gui",
     "dev:info": "turbo dev --filter=./packages/info",

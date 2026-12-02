@@ -7,35 +7,35 @@ import { getConfigValuesAsEnum, getTemplateValuesAsEnum, promptBuilder, template
  */
 
 // 模板类型schema
-export const templateTypeSchema = z.enum(getTemplateValuesAsEnum(TEMPLATES))
+const templateTypeSchema = z.enum(getTemplateValuesAsEnum(TEMPLATES))
   .describe(templatePromptBuilder(TEMPLATES, '预设模板类型, 每个模板都有不同的特点'))
 
 // 插件类型schema
-export const pluginListSchema = z.array(z.enum(getConfigValuesAsEnum(PLUGINS)))
+const pluginListSchema = z.array(z.enum(getConfigValuesAsEnum(PLUGINS)))
   .optional()
   .default([])
   .describe(promptBuilder(PLUGINS, '支持安装的插件列表, 每个插件提供特定功能'))
 
 // 模块类型schema
-export const moduleListSchema = z.array(z.enum(getConfigValuesAsEnum(MODULES)))
+const moduleListSchema = z.array(z.enum(getConfigValuesAsEnum(MODULES)))
   .optional()
   .default([])
   .describe(promptBuilder(MODULES, '支持安装的模块列表, 每个模块提供特定功能'))
 
 // UI组件库类型schema
-export const uiNameSchema = z.enum(getConfigValuesAsEnum(UI))
+const uiNameSchema = z.enum(getConfigValuesAsEnum(UI))
   .optional()
   .default(' ')
   .describe(promptBuilder(UI, 'UI组件库名称, 选择合适的组件库加速开发'))
 
 // 原子化CSS类型schema
-export const cssTypeSchema = z.enum(getConfigValuesAsEnum(CSS))
+const cssTypeSchema = z.enum(getConfigValuesAsEnum(CSS))
   .optional()
   .default(' ')
   .describe(promptBuilder(CSS, '原子化CSS方案, unocss与tailwindcss互斥, 也可以选择都不使用'))
 
 // 基础创建参数schema
-export const baseCreateSchema = {
+const baseCreateSchema = {
   name: z.string().describe('项目路径名称（将作为文件夹名称）').default('.'),
   force: z.boolean().optional().describe('是否强制覆盖已存在的目录, 默认为false').default(false),
 }

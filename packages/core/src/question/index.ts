@@ -1,4 +1,4 @@
-import type { TemplateValue } from './template/type'
+import type { TemplateValue } from '@create-uni/config'
 import { group, log } from '@clack/prompts'
 import { needsEslint, needsTypeScript } from './choices'
 import cssType from './css'

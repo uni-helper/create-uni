@@ -1,8 +1,7 @@
-import type { TemplateValue } from './../question/template/type'
+import type { TemplateValue } from '@create-uni/config'
 
 import process from 'node:process'
 import { outro } from '@clack/prompts'
-
 import { CSS, MODULES, PLUGINS, TEMPLATES, UI } from '@create-uni/config'
 import { bold, gray } from 'kolorist'
 

@@ -3,8 +3,6 @@ export enum USER_EVENT {
   FILE_PATH = 'file_path',
   /** 关闭窗口 */
   CLOSE = 'close',
-  /** 最小化 */
-  MINIMIZE = 'minimize',
   /** 拖动窗口 */
   DRAG_WINDOW = 'drag_window',
   /** 打开浏览器 */

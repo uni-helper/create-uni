@@ -1,13 +1,6 @@
-export function getCommand(packageManager: string, scriptName: string, args?: string) {
+export function getCommand(packageManager: string, scriptName: string) {
   if (scriptName === 'install')
     return packageManager === 'yarn' ? 'yarn' : `${packageManager} install`
 
-  if (args) {
-    return packageManager === 'npm'
-      ? `npm run ${scriptName} -- ${args}`
-      : `${packageManager} ${scriptName} ${args}`
-  }
-  else {
-    return packageManager === 'npm' ? `npm run ${scriptName}` : `${packageManager} ${scriptName}`
-  }
+  return packageManager === 'npm' ? `npm run ${scriptName}` : `${packageManager} ${scriptName}`
 }

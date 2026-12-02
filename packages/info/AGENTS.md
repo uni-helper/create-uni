@@ -22,7 +22,6 @@ node packages/info/dist/outfile.cjs   # 在目标 uni-app 项目根目录下执�
 | `src/utils/dependencies.ts` | 从 `@dcloudio/uni-app` 的存在与否判断是否在 uni-app 项目里，分组依赖 |
 | `src/utils/extensions.ts` | 读 VSCode 扩展目录，筛出 uni-helper 与 Volar |
 | `src/utils/whichPm.ts` | 通过 lock 文件/环境判断包管理器 |
-| `src/question/index.ts` | 缺信息时用 clack 的 multiselect 让用户手动补插件 |
 
 ## 注意
 
