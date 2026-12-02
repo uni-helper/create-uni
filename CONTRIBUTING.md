@@ -19,7 +19,7 @@ create-uni/
 │   ├── config/     模板、插件、模块、UI 库、原子化 CSS 的选项数据（私有包，直接以源码被引用）
 │   ├── core/       脚手架本体 create-uni：解析参数、交互提问、下载/渲染模板
 │   │   └── template/  本地模板片段，EJS 渲染后拼到项目里
-│   ├── gui/        --gui 打开的桌面窗口，TypeScript + tsdown，基于 @webviewjs/webview；ui/ 是内置界面源码（preact + vite）
+│   ├── gui/        --gui 打开的桌面窗口，TypeScript + tsdown，基于 @webviewjs/webview；ui/ 是内置界面源码（Vue Vapor + UnoCSS + vite）
 │   ├── info/       @create-uni/info：检测 uni-app 项目的依赖、环境和 VSCode 插件
 │   ├── mcp/        @create-uni/mcp：MCP 服务，把创建项目的能力暴露给 AI 助手
 │   └── shared/     公用方法：banner、spinner、目录非空判断（私有包）

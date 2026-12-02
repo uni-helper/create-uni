@@ -29,6 +29,10 @@ interface BaseTemplateListCommon {
    */
   description?: string
   /**
+   * 去掉 ANSI 转义序列的模板描述，供 GUI 等不渲染颜色的场景使用
+   */
+  plainDescription?: string
+  /**
    * 官方网站
    */
   website?: string

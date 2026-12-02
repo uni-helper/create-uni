@@ -1,6 +1,8 @@
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - '@types/node@22.20.2'
+  - '@iconify-json/lucide@1.2.163'
+  - '@vitejs/plugin-vue@6.1.0'
 
 trustPolicy: off
 shellEmulator: true

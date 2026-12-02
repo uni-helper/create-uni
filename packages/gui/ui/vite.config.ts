@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
-import preact from '@preact/preset-vite'
+import vue from '@vitejs/plugin-vue'
+import UnoCSS from 'unocss/vite'
 import { defineConfig } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
@@ -12,7 +13,8 @@ export default defineConfig(({ mode }) => ({
     },
   },
   plugins: [
-    preact(),
+    vue({ features: { vapor: true } }),
+    UnoCSS(),
     viteSingleFile(),
   ],
   build: {

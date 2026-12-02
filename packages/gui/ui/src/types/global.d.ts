@@ -1,4 +1,3 @@
-// global.d.ts
 import type { Options, TemplateList } from '@create-uni/config'
 
 declare global {
@@ -26,3 +25,5 @@ declare global {
     pathEvent: PathEvent
   }
 }
+
+export {}

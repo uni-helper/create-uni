@@ -1,7 +1,7 @@
 import type { TemplateList } from './type'
-import { green, lightMagenta, trueColor as rgb } from 'kolorist'
+import { green, lightMagenta, trueColor as rgb, stripColors } from 'kolorist'
 
-export default [
+const templates = [
   {
     label: `vitesse-uni-app`,
     description: `由${green('Uni Helper')}维护的快速启动模板`,
@@ -106,3 +106,20 @@ export default [
     playground: 'https://h5.hy-design-uni.top/',
   },
 ] as TemplateList[]
+
+function withPlainDescription(item: TemplateList): TemplateList {
+  const plainDescription = item.description ? stripColors(item.description) : undefined
+  if (item.list) {
+    return {
+      ...item,
+      plainDescription,
+      list: item.list.map(sub => ({
+        ...sub,
+        plainDescription: sub.description ? stripColors(sub.description) : undefined,
+      })),
+    }
+  }
+  return { ...item, plainDescription }
+}
+
+export default templates.map(withPlainDescription)

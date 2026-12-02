@@ -26,4 +26,4 @@
 
 新增一条选项时，除了加数据，还要加对应的模板目录（`packages/core/template/plugin|module|UI/<value>`），并把它加进 `.github/workflows/core_test.yml` 的参数矩阵，否则不会被 CI 覆盖。
 
-`description` 会被 MCP 拼进提示词，`packages/mcp/test/promptBuilder.test.ts` 的 inline snapshot 会跟着变。
+`description` 会带着 kolorist 颜色被 CLI 的 clack 提示和 MCP 提示词使用；模板数据导出时会自动派生 `plainDescription`（`stripColors` 后的文本），GUI 只用这个字段，不在界面里解析 ANSI。`description` 与 `plainDescription` 都由同一处文案生成，改文案会同时影响两者。

@@ -25,7 +25,8 @@ bin 指向 `dist/bin.cjs`，所以运行前要先有 `dist`（`pnpm build:gui`�
 - **选目录没有跨平台 Node 原生 API**：macOS 走 `osascript`（`choose folder`），Windows 走 PowerShell 的 `FolderBrowserDialog`，Linux 先试 `zenity` 再试 `kdialog`。选择结果通过 `evaluateScript` 以 `pathEvent` CustomEvent 回传页面。
 - **`@webviewjs/webview` 要求 Node >= 24**，`package.json` 的 `engines` 同步声明；各平台二进制由它的 optionalDependencies 在安装时提供，所以本包和 CI 都不需要 Rust 工具链。
 - `src/bin.ts`（产物 `dist/bin.cjs`）只做一件事：调用 `createWebview()`。
-- 界面依赖（preact、Radix、Tailwind 等）都是 `devDependencies`，会被 Vite 内联进单个 HTML；运行时依赖只有 `@webviewjs/webview` 和 `open`。
+- 界面依赖（vue 3.6 RC、UnoCSS、@iconify-json/lucide 等）都是 `devDependencies`，会被 Vite 内联进单个 HTML；运行时依赖只有 `@webviewjs/webview` 和 `open`。
+- **界面是 Vue Vapor 应用**：所有 SFC 都写 `<script setup vapor>`，入口用 `createVaporApp`，`@vitejs/plugin-vue` 开启 `features.vapor`。Vapor 不支持 Teleport/Transition 等，弹层都是自绘 `fixed` 元素 + `style.css` 里的 CSS 动画；图标用 UnoCSS `presetIcons`（`i-lucide-*` + `uno.config.ts` 里内联的 `app` 集合），图标 `span` 必须带 `inline-block`，否则 `inline` 元素宽高为 0。
 
 ## 发布
 
