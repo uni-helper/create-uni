@@ -5,6 +5,6 @@
   },
   "devDependencies": {
     "@uni-helper/eslint-config": "^0.8.0",
-    "eslint": "^10.14.0"
+    "eslint": "^10.16.0"
   }
 }
