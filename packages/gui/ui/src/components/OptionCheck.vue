@@ -28,7 +28,7 @@ function toggle(value: string | null) {
       <input
         :id="`option-${index}`"
         type="checkbox"
-        class="h-4 w-4 accent-zinc-700 dark:accent-zinc-300"
+        class="checkbox"
         :checked="item.value ? checkList.includes(item.value) : false"
         @change="toggle(item.value)"
       >

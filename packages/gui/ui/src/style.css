@@ -4,6 +4,88 @@ body,
   height: 100%;
 }
 
+/* 隐藏滚动条（保留滚动能力），窗口尺寸小，滚动条很占空间 */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
+/* 原生 checkbox 在亮色下边框太浅，这里自绘：显式描边 + 高对比勾选态 */
+.checkbox {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 1px solid #71717a;
+  background-color: #fff;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.checkbox:checked {
+  border-color: #27272a;
+  background-color: #27272a;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3.2 3.2 5.8-7'/%3E%3C/svg%3E");
+}
+
+.checkbox:focus-visible,
+.radio:focus-visible {
+  outline: 2px solid #a1a1aa;
+  outline-offset: 1px;
+}
+
+.dark .checkbox {
+  border-color: #71717a;
+  background-color: #18181b;
+}
+
+.dark .checkbox:checked {
+  border-color: #e4e4e7;
+  background-color: #e4e4e7;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%2327272a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3.2 3.2 5.8-7'/%3E%3C/svg%3E");
+}
+
+/* 原生 radio 在暗色下选中态几乎看不见，同样自绘：圆点用高对比色 */
+.radio {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 1px solid #71717a;
+  background-color: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.radio:checked {
+  border-color: #27272a;
+  background-image: radial-gradient(circle, #27272a 0 4px, transparent 4.5px);
+}
+
+.dark .radio {
+  border-color: #71717a;
+  background-color: #18181b;
+}
+
+.dark .radio:checked {
+  border-color: #e4e4e7;
+  background-image: radial-gradient(circle, #e4e4e7 0 4px, transparent 4.5px);
+}
+
+.dark .checkbox:focus-visible,
+.dark .radio:focus-visible {
+  outline-color: #52525b;
+}
+
 /* 窗口只有在 macOS 上才开了透明，只有这时页面背景能透出桌面 */
 html.platform-darwin,
 html.platform-darwin body {
@@ -29,6 +111,15 @@ html.platform-darwin .app-drawer {
   }
 }
 
+@keyframes create-uni-sheet-down {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
 @keyframes create-uni-fade-in {
   from {
     opacity: 0;
@@ -38,12 +129,29 @@ html.platform-darwin .app-drawer {
   }
 }
 
+@keyframes create-uni-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 .animate-create-sheet {
   animation: create-uni-sheet-up 0.2s ease-out;
 }
 
+.animate-create-sheet-out {
+  animation: create-uni-sheet-down 0.2s ease-in forwards;
+}
+
 .animate-create-fade {
   animation: create-uni-fade-in 0.15s ease-out;
+}
+
+.animate-create-fade-out {
+  animation: create-uni-fade-out 0.15s ease-in forwards;
 }
 
 /* 主题切换：View Transition 快照从点击位置做圆形扩散/收缩 */

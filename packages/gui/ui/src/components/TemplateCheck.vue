@@ -1,5 +1,5 @@
 <script setup vapor lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import AppDrawer from '@/components/AppDrawer.vue'
 import { USER_EVENT } from '@/constants/USER_EVENT'
 
@@ -26,6 +26,13 @@ const emit = defineEmits<{ change: [value: string] }>()
 
 const open = ref(false)
 const drawer = ref<TemplateEntry | null>(null)
+
+// 关闭动画期间 drawer 已置空，保留最后一次的数据让抽屉内容跟着一起滑出
+const shown = ref<TemplateEntry | null>(null)
+watch(() => drawer.value, (item) => {
+  if (item)
+    shown.value = item
+})
 
 const sections = computed<MenuSection[]>(() => {
   const result: MenuSection[] = [{ label: '', items: [{ label: '自定义模板', value: 'custom' }] }]
@@ -74,7 +81,7 @@ const selectedLabel = computed(() => {
 })
 
 const drawerLinks = computed<{ icon: string, url: string }[]>(() => {
-  const item = drawer.value
+  const item = shown.value
   if (!item)
     return []
 
@@ -140,13 +147,13 @@ function openUrl(url: string) {
   </div>
 
   <AppDrawer :open="drawer !== null" @close="drawer = null">
-    <div v-if="drawer">
+    <div v-if="shown">
       <div class="mx-2 grid gap-1.5 border-b border-dashed border-zinc-500/50 p-4 text-center">
         <h2 class="text-lg font-semibold leading-none tracking-tight">
-          {{ drawer.label }}
+          {{ shown.label }}
         </h2>
-        <p v-if="drawer.description" class="text-sm text-zinc-500 dark:text-zinc-400">
-          {{ drawer.description }}
+        <p v-if="shown.description" class="text-sm text-zinc-500 dark:text-zinc-400">
+          {{ shown.description }}
         </p>
       </div>
       <div class="mt-4 flex justify-center space-x-3 text-2xl">

@@ -158,7 +158,7 @@ onUnmounted(() => window.removeEventListener('pathEvent', onPathEvent))
             <input
               type="radio"
               name="typescript"
-              class="h-4 w-4 accent-zinc-700 dark:accent-zinc-300"
+              class="radio"
               :checked="formData.requireTypeScript"
               @change="formData.requireTypeScript = true"
             >
@@ -168,7 +168,7 @@ onUnmounted(() => window.removeEventListener('pathEvent', onPathEvent))
             <input
               type="radio"
               name="typescript"
-              class="h-4 w-4 accent-zinc-700 dark:accent-zinc-300"
+              class="radio"
               :checked="!formData.requireTypeScript"
               @change="formData.requireTypeScript = false"
             >
@@ -201,7 +201,7 @@ onUnmounted(() => window.removeEventListener('pathEvent', onPathEvent))
             <input
               type="radio"
               name="css"
-              class="h-4 w-4 accent-zinc-700 dark:accent-zinc-300"
+              class="radio"
               :checked="(formData.requireCss ?? 'none') === (item.value ?? 'none')"
               @change="formData.requireCss = item.value"
             >
@@ -215,7 +215,7 @@ onUnmounted(() => window.removeEventListener('pathEvent', onPathEvent))
             <input
               type="radio"
               name="eslint"
-              class="h-4 w-4 accent-zinc-700 dark:accent-zinc-300"
+              class="radio"
               :checked="formData.requireESLint"
               @change="formData.requireESLint = true"
             >
@@ -225,7 +225,7 @@ onUnmounted(() => window.removeEventListener('pathEvent', onPathEvent))
             <input
               type="radio"
               name="eslint"
-              class="h-4 w-4 accent-zinc-700 dark:accent-zinc-300"
+              class="radio"
               :checked="!formData.requireESLint"
               @change="formData.requireESLint = false"
             >
