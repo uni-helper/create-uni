@@ -24,6 +24,12 @@ on:
 jobs:
   build:
     runs-on: ${{ matrix.os }}
+    env:
+      # 提高 npm 传输层重试次数，缓解 registry 连接空闲超时（EIDLETIMEOUT）；
+      # 对步骤内 action 自己调用的 npm 同样生效
+      npm_config_fetch_retries: '5'
+      npm_config_fetch_retry_mintimeout: '20000'
+      npm_config_fetch_retry_maxtimeout: '120000'
 
     strategy:
       matrix:
@@ -35,7 +41,27 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install pnpm
+        id: pnpm_setup
         uses: pnpm/action-setup@v6
+        continue-on-error: true
+
+      - name: 校验并重装 pnpm（自安装器失败时）
+        if: steps.pnpm_setup.outcome == 'failure'
+        shell: bash
+        run: |
+          # 网络抖动时 action 内部的 npm ci 可能漏装 @pnpm/exe 原生二进制，
+          # 留下无法执行的 pnpm，这里清掉后用 npm 重装并显式校验可执行
+          rm -rf "$HOME/setup-pnpm"
+          version=$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '').split('+')[0]")
+          for attempt in 1 2 3; do
+            npm uninstall -g pnpm >/dev/null 2>&1 || true
+            if npm i -g "pnpm@$version" && pnpm --version; then
+              exit 0
+            fi
+            echo "第 ${attempt} 次安装 pnpm 失败，30 秒后重试……"
+            sleep 30
+          done
+          exit 1
 
       - name: Set node ${{ matrix.node }}
         uses: actions/setup-node@v7
@@ -81,9 +107,35 @@ jobs:
     env:
       FEATURE_FLAGS: ${{ matrix.flag-for-ts }} ${{ matrix.flag-for-eslint }} ${{
         matrix.flag-for-plugin }} ${{ matrix.flag-for-ui }}
+      # 提高 npm 传输层重试次数，缓解 registry 连接空闲超时（EIDLETIMEOUT）；
+      # 对步骤内 action 自己调用的 npm / pnpm 同样生效
+      npm_config_fetch_retries: '5'
+      npm_config_fetch_retry_mintimeout: '20000'
+      npm_config_fetch_retry_maxtimeout: '120000'
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+        id: pnpm_setup
+        continue-on-error: true
+
+      - name: 校验并重装 pnpm（自安装器失败时）
+        if: steps.pnpm_setup.outcome == 'failure'
+        shell: bash
+        run: |
+          # 网络抖动时 action 内部的 npm ci 可能漏装 @pnpm/exe 原生二进制，
+          # 留下无法执行的 pnpm，这里清掉后用 npm 重装并显式校验可执行
+          rm -rf "$HOME/setup-pnpm"
+          version=$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '').split('+')[0]")
+          for attempt in 1 2 3; do
+            npm uninstall -g pnpm >/dev/null 2>&1 || true
+            if npm i -g "pnpm@$version" && pnpm --version; then
+              exit 0
+            fi
+            echo "第 ${attempt} 次安装 pnpm 失败，30 秒后重试……"
+            sleep 30
+          done
+          exit 1
+
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
@@ -112,11 +164,6 @@ jobs:
       - name: 使用npm安装项目依赖
         working-directory: ../sample-project
         shell: bash
-        env:
-          # 提高 npm 传输层重试次数，缓解 registry 连接空闲超时（EIDLETIMEOUT）
-          npm_config_fetch_retries: '5'
-          npm_config_fetch_retry_mintimeout: '20000'
-          npm_config_fetch_retry_maxtimeout: '120000'
         run: |
           for attempt in 1 2 3; do
             if npm install --no-frozen-lockfile; then
