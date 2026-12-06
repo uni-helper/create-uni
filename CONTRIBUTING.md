@@ -100,7 +100,7 @@ cd /tmp && node ~/path/to/create-uni/packages/core/dist/outfile.cjs demo --ts -m
 
 1. `src/index.ts` 用 minimist 解析参数，交给 `src/command/index.ts` 判断是 `--help`、`--info`、`--gui` 还是正常创建。
 2. `--gui` 走 `src/command/actions/gui.ts`：把 `packages/config` 里的选项序列化成 JSON 通过环境变量传给 `@create-uni/gui`，子进程 stdout 回传用户选择的配置。`--info` 同理，转调 `@create-uni/info`。
-3. 没有项目名时进入 `src/question/`，逐个询问模板、插件、模块等；有项目名时用 `src/utils/validateArgv.ts` 校验参数，非法值直接退出并提示可选值。
+3. 没有项目名时进入 `src/tui/`，通过 TUI 配置总览修改模板、插件、模块等；有项目名时用 `src/utils/validateArgv.ts` 校验参数，非法值直接退出并提示可选值。
 4. `src/utils/renderTemplate.ts` 用 EJS 渲染 `template/` 下的文件，`cloneRepo.ts` 下载远程模板，`sortDependencies.ts` 排好 `package.json` 字段顺序后落盘。
 
 构建期有两条代码路径靠 `unplugin-preprocessor-directives` 切换：`// #if CREATE_UNI_DEV` 分支只在 `pnpm dev`（`CREATE_UNI_DEV=true`）时生效，用 `pnpm create-uni-gui` 这类本地命令；发布版走 `// #if !CREATE_UNI_DEV` 分支，用 `npx @create-uni/gui@latest` 这类远程命令。改这块时两个分支都要考虑，tsup 会按当前构建丢掉另一个分支。

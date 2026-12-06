@@ -17,7 +17,7 @@ export default [
   },
   {
     label: rgb(77, 128, 240)('Wot Ui'),
-    hint: '高颜值、轻量化的uni-app组件库',
+    hint: '适用于 uni-app 的轻量美观组件库',
     name: 'wot-design-uni',
     value: 'wot',
     github: 'https://github.com/Moonofweisheng/wot-design-uni',
@@ -25,7 +25,7 @@ export default [
   },
   {
     label: rgb(28, 100, 253)('Wot Ui V2'),
-    hint: '轻量、美观、AI友好的 uni-app 组件库',
+    hint: '面向 AI 辅助开发的轻量美观组件库',
     name: 'wot-ui',
     value: 'wot2',
     github: 'https://github.com/wot-ui/wot-ui',
@@ -41,7 +41,7 @@ export default [
   },
   {
     label: rgb(41, 121, 255)('uView Pro'),
-    hint: '全面支持 Vue3.0、TypeScript 的 uni-app 生态框架',
+    hint: '支持 Vue 3 和 TypeScript 的 uni-app 框架',
     name: 'uView Pro',
     value: 'uview-pro',
     github: 'https://github.com/anyup/uView-Pro',
@@ -65,7 +65,7 @@ export default [
   },
   {
     label: rgb(147, 85, 224)('Ano UI'),
-    hint: '轻量级、漂亮、快速的 UnoCSS 组件库',
+    hint: '基于 UnoCSS 的轻量高效组件库',
     name: 'ano-ui',
     value: 'ano',
     github: 'https://github.com/ano-ui/ano-ui',
@@ -73,7 +73,7 @@ export default [
   },
   {
     label: rgb(12, 64, 156)('Hy UI'),
-    hint: '开箱即用、基于Vue3 + TS 的 uni‑app 组件库，内置i18n、SCSS全局变量',
+    hint: '内置 i18n 和 SCSS 全局变量的 Vue 3 + TS 组件库',
     name: 'hy-app',
     value: 'hy-app',
     github: 'https://github.com/MrGao-hy/hy-design-uni',

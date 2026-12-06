@@ -1,5 +1,5 @@
 import type { TemplateList } from './type'
-import { green, lightMagenta, trueColor as rgb, stripColors } from 'kolorist'
+import { green, trueColor as rgb, stripColors } from 'kolorist'
 
 const templates = [
   {
@@ -77,7 +77,7 @@ const templates = [
   },
   {
     label: `unisave`,
-    description: `拥抱 web 开发，${lightMagenta('拯救')}uniapp。适配所有 (app、mp、web) 平台`,
+    description: `用 Web 技术开发 App 和小程序并适配网页端`,
     value: 'unisave',
     url: {
       github: 'https://github.com/sunpm/unisave.git',

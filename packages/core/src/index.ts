@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import type { UnCustomTempValue } from '@create-uni/config/src/type'
-import type { Answers } from './question'
+import type { Answers } from './tui'
 import {
   existsSync,
   mkdirSync,
@@ -13,15 +13,12 @@ import {
 } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
-import { intro, log, outro, spinner } from '@clack/prompts'
-import { generateBanner } from '@create-uni/shared'
 import ejs from 'ejs'
 import { green } from 'kolorist'
 import minimist from 'minimist'
 import { commandAction } from './command'
-import { question } from './question'
-import askForceOverwrite from './question/file'
-import { cancelMesssage } from './question/onCancel'
+import askForceOverwrite, { needsOverwrite } from './tui/file'
+import { Cancelled } from './tui/onCancel'
 import {
   dowloadTemplate,
   getPkgManager,
@@ -58,24 +55,15 @@ async function init() {
     string: ['_'],
   })
 
-  let result: Answers = {}
+  let result: Answers
 
   const guiData = commandAction(argv)
 
   const projectName = argv._[0] || guiData?.projectName
 
-  intro(generateBanner('Uni-creator - 快速创建 uni-app 项目'))
-  const s = spinner()
-
   if (!projectName) {
-    try {
-      result = await question()
-    }
-    catch (cancelled) {
-    // eslint-disable-next-line no-console
-      console.log((<{ message: string }>cancelled).message)
-      process.exit(1)
-    }
+    const { openConfigPanel } = await import('./tui')
+    result = await openConfigPanel()
   }
   else if (argv._[0]) {
     const templateType = validateTemplateType(argv.templateType)
@@ -84,7 +72,7 @@ async function init() {
     const pluginList = validatePlugins(argv.pluginList)
     const moduleList = validateModules(argv.moduleList)
 
-    const shouldOverwrite = argv.force ? true : await askForceOverwrite(projectName)
+    const shouldOverwrite = argv.force ? true : await askForceOverwrite(projectName, templateType)
 
     result = {
       projectName,
@@ -98,7 +86,7 @@ async function init() {
       needsEslint: argv['needsEslint'!],
     }
   }
-  else if (guiData.projectName) {
+  else {
     const templateType = validateTemplateType(guiData.useTemplate)
     const UIName = validateUIName(guiData.requireUI)
     const cssType = validateCssType(guiData.requireCss)
@@ -117,9 +105,8 @@ async function init() {
     }
   }
 
-  s.start('正在创建模板...')
   const cwd = process.cwd()
-  const root = resolve(guiData?.installationPath ?? cwd, result.projectName!)
+  const root = resolve(guiData?.installationPath ?? cwd, result.projectName)
   const packageManager = getPkgManager()
 
   function emptyDir(dir: string) {
@@ -133,17 +120,20 @@ async function init() {
     )
   }
 
+  if (!result.shouldOverwrite && needsOverwrite(root, result.templateType))
+    throw new Error(`目标目录「${root}」已发生变化，请重新确认后创建。`)
+
+  process.stderr.write(result.templateType.type === 'custom' ? '正在生成项目文件…\n' : '正在下载项目模板…\n')
   if (existsSync(root) && result.shouldOverwrite)
     emptyDir(root)
 
   else if (!existsSync(root))
-    mkdirSync(root)
+    mkdirSync(root, { recursive: true })
 
-  if (result.templateType!.type !== 'custom') {
+  if (result.templateType.type !== 'custom') {
     const { templateType, projectName } = result
-    await dowloadTemplate(templateType as UnCustomTempValue, projectName!, root, s)
-    printFinish(root, cwd, packageManager, s)
-    return
+    await dowloadTemplate(templateType as UnCustomTempValue, projectName, root)
+    return printFinish(root, cwd, packageManager)
   }
 
   const templateRoot = resolve(__dirname, './../template')
@@ -167,7 +157,7 @@ async function init() {
   // ano-ui 是基于 UnoCSS 的组件库，只能搭配 UnoCSS 使用
   if (result.UIName === 'ano') {
     if (cssType && cssType !== 'unocss')
-      log.warn(`ano-ui 组件库依赖 UnoCSS，已忽略 ${cssType} 并使用 UnoCSS`)
+      console.warn(`ano-ui 组件库依赖 UnoCSS，已忽略 ${cssType} 并使用 UnoCSS`)
     cssType = 'unocss'
   }
 
@@ -277,15 +267,18 @@ async function init() {
       },
     )
   }
-  replaceProjectName(root, result.projectName!)
+  replaceProjectName(root, result.projectName)
 
-  printFinish(root, cwd, packageManager, s)
+  return printFinish(root, cwd, packageManager)
 }
 
 init()
   .catch((error) => {
-    outro(cancelMesssage)
-    console.log(error.message.includes('操作已取消') ? '' : error)
-    console.log(`🚀 遇到问题? 快速反馈：${green('https://github.com/uni-helper/create-uni/issues/new/choose')}`)
-    process.exit(0)
+    if (error instanceof Cancelled) {
+      process.stderr.write(`${error.message}\n`)
+      return
+    }
+    console.error(error.message)
+    console.error(`🚀 遇到问题? 快速反馈：${green('https://github.com/uni-helper/create-uni/issues/new/choose')}`)
+    process.exit(1)
   })

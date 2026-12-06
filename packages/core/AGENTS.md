@@ -17,7 +17,7 @@ pnpm play                     # node ./packages/core/dist/outfile.cjs
 ## 主流程
 
 1. `src/index.ts` 用 minimist 解析参数（alias 表就在文件顶部），`commandAction()` 先拦 `--help` / `--info` / `--gui`。
-2. 没有项目名 → `src/question/` 交互提问；有项目名 → `src/utils/validateArgv.ts` 校验，非法值直接退出并列出可选值。
+2. 没有项目名 → `src/tui/` 打开终端配置面板；有项目名 → `src/utils/validateArgv.ts` 校验，非法值直接退出并列出可选值。
 3. 目标是远程模板（`templateType.type !== 'custom'`）→ `dowloadTemplate` 走 `cloneRepo`，`template/` 目录完全不参与。
 4. 目标是自定义模板 → 依次 `renderTemplate` 渲染 `template/base` → `config/{typescript,lint}` → `plugin/<name>` → `module/<name>` → `UI/<name>` 或 `UI/atomicCSS`。后渲染的 `package.json` 通过 `deepMerge` 覆盖前面的。
 

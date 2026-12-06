@@ -1,10 +1,7 @@
-import type { spinner } from '@clack/prompts'
 import type { UnCustomTempValue } from '@create-uni/config/src/type'
-import { exec } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
-import process from 'node:process'
-import { bold } from 'kolorist'
 import { replaceProjectName } from './setPackageName'
 
 async function removeGitFolder(localPath: string): Promise<void> {
@@ -18,7 +15,7 @@ async function cloneRepo(gitUrls: string[], localPath: string): Promise<void> {
   for (const gitUrl of gitUrls) {
     try {
       await new Promise<void>((resolve, reject) => {
-        exec(`git clone ${gitUrl} ${localPath}`, async (error) => {
+        execFile('git', ['clone', ...gitUrl.split(' '), localPath], async (error) => {
           if (error) {
             reject(error)
             return
@@ -52,15 +49,13 @@ function getRepoUrlList(url: UnCustomTempValue['url']) {
   return [gitee, github?.replace('github.com', 'githubfast.com'), github].filter(Boolean) as string[]
 }
 
-export async function dowloadTemplate(data: UnCustomTempValue, name: string, root: string, loading: ReturnType<typeof spinner>) {
+export async function dowloadTemplate(data: UnCustomTempValue, name: string, root: string) {
   const repoUrlList = getRepoUrlList(data.url)
   try {
     await cloneRepo(repoUrlList, root)
   }
   catch (error) {
-    loading.stop(`${bold('模板创建失败！')}`, 2)
-    console.log(error)
-    process.exit(1)
+    throw new Error(`模板创建失败！\n${error instanceof Error ? error.message : error}`)
   }
 
   replaceProjectName(root, name)

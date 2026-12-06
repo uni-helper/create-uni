@@ -53,7 +53,7 @@ export default [
     value: 'zPaging',
     name: 'z-paging',
     github: 'https://github.com/SmileZXLee/uni-z-paging',
-    hint: '高性能、全平台兼容的 uni-app 分页组件',
+    hint: '支持全平台的高性能 uni-app 分页组件',
   },
   {
     label: rgb(255, 145, 77)('uni-highlight'),

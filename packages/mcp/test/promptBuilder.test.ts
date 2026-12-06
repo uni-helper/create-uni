@@ -12,7 +12,7 @@ it('promptBuilder', () => {
     - uniUse: uni-app 组合式工具集
     - uniPromises: uni-app promise 化的 API
     - uniEcharts: 适用于 uni-app 的 Apache ECharts 组件
-    - zPaging: 高性能、全平台兼容的 uni-app 分页组件
+    - zPaging: 支持全平台的高性能 uni-app 分页组件
     - uniHighlight: 基于 sugar-high 的 uni-app 轻量级代码高亮组件"
   `)
 
@@ -20,14 +20,14 @@ it('promptBuilder', () => {
     "是否需要安装UI组件库: 
     - " ": 不安装
     - uni: UniApp官方组件库
-    - wot: 高颜值、轻量化的uni-app组件库
-    - wot2: 轻量、美观、AI友好的 uni-app 组件库
+    - wot: 适用于 uni-app 的轻量美观组件库
+    - wot2: 面向 AI 辅助开发的轻量美观组件库
     - tdesign: TDesign 组件库 uni-app 版
-    - uview-pro: 全面支持 Vue3.0、TypeScript 的 uni-app 生态框架
+    - uview-pro: 支持 Vue 3 和 TypeScript 的 uni-app 框架
     - nut: 京东风格的轻量级移动端组件库
     - uv: 多平台快速开发的UI框架
-    - ano: 轻量级、漂亮、快速的 UnoCSS 组件库
-    - hy-app: 开箱即用、基于Vue3 + TS 的 uni‑app 组件库，内置i18n、SCSS全局变量"
+    - ano: 基于 UnoCSS 的轻量高效组件库
+    - hy-app: 内置 i18n 和 SCSS 全局变量的 Vue 3 + TS 组件库"
   `)
 })
 
@@ -66,7 +66,7 @@ it('templatePromptBuilder', () => {
     - wot-starter-retail: 基于Wot UI的 uni-app 零售行业模板
     - uview-pro-starter: 由 uView Pro 提供的基于 vitesse-uni-app 的快速启动模板
     - uview-pro-demo: 由 uView Pro 提供的完整组件演示模板
-    - unisave: 拥抱 web 开发，拯救uniapp。适配所有 (app、mp、web) 平台
+    - unisave: 用 Web 技术开发 App 和小程序并适配网页端
     - tmui32: 优质 Vue3 TS Pinia Vite 跨端组件库模板
     - hy-starter: 由Hy‑App UI提供的快速启动模板"
   `)

@@ -40,7 +40,7 @@ pnpm up               # 升级 packages/core/template 依赖（taze）+ uni-app 
 | --- | --- |
 | `packages/core/src/index.ts` | CLI 唯一入口：minimist 解析参数、分发、决定渲染哪些模板片段、落盘 |
 | `packages/core/src/command/` | `--help` / `--info` / `--gui` 三个旁路；`composeCommand.ts` 按当前包管理器拼出 `npx`/`pnpm dlx`/`yarn dlx`/`bun x` + `@latest` |
-| `packages/core/src/question/` | 交互提问（clack），模板/插件/模块/UI/CSS 各一个子目录，`file.ts` 处理同名目录覆盖 |
+| `packages/core/src/tui/` | 终端配置面板，`components/` 存放界面组件，`draft.ts` 管理配置草稿和预览，`terminal.ts` 用 `@simon_he/vue-tui/core` 绘制界面并处理鼠标、键盘输入，`file.ts` 处理目录覆盖 |
 | `packages/core/src/utils/` | `renderTemplate`（EJS + 目录递归 + `_filename` → `.filename` + package.json 深合并）、`cloneRepo`（远程模板，失败按 URL 列表重试）、`validateArgv`（参数白名单校验）、`sortDependencies`（package.json 字段排序） |
 | `packages/core/template/` | 本地模板片段：`base`、`config/{typescript,lint}`、`plugin/*`、`module/*`、`UI/*`、`UI/atomicCSS` |
 | `packages/config/src/*.data.ts` | 模板/插件/模块/UI/CSS 的选项数据。CLI、GUI、MCP 三处都读这里 |

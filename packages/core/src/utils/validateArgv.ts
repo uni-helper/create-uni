@@ -1,7 +1,6 @@
 import type { TemplateValue } from '@create-uni/config'
 
 import process from 'node:process'
-import { outro } from '@clack/prompts'
 import { CSS, MODULES, PLUGINS, TEMPLATES, UI } from '@create-uni/config'
 import { bold, gray } from 'kolorist'
 
@@ -37,7 +36,7 @@ function validateTemplateType(argvTemplate: ArgvBase): TemplateValue {
     }
   }
 
-  outro(`${bold(`暂不支持 ${gray(argvTemplate)} 模板`)}`)
+  console.error(`${bold(`暂不支持 ${gray(argvTemplate)} 模板`)}`)
   process.exit(1)
 }
 
@@ -46,7 +45,7 @@ function validateUIName(argvUIName: ArgvBase) {
     return null
   const UIName = UI.find(item => item.value === argvUIName)?.value
   if (!UIName) {
-    outro(`${bold(`暂不支持 ${gray(argvUIName)} UI库`)}`)
+    console.error(`${bold(`暂不支持 ${gray(argvUIName)} UI库`)}`)
     process.exit(1)
   }
   return UIName
@@ -58,12 +57,12 @@ function validateCssType(argvCss: ArgvBase | boolean): string | null {
   const cssType = [argvCss].flat()[0]
   const cssValues = CSS.filter(item => item.value).map(item => item.value).join('、')
   if (typeof cssType !== 'string') {
-    outro(`${bold(`请通过 ${gray('--css')} 指定原子化CSS`)}，可选值: ${gray(cssValues)}`)
+    console.error(`${bold(`请通过 ${gray('--css')} 指定原子化CSS`)}，可选值: ${gray(cssValues)}`)
     process.exit(1)
   }
   const value = CSS.find(item => item.value === cssType)?.value
   if (!value) {
-    outro(`${bold(`暂不支持 ${gray(cssType)} 原子化CSS`)}，可选值: ${gray(cssValues)}`)
+    console.error(`${bold(`暂不支持 ${gray(cssType)} 原子化CSS`)}，可选值: ${gray(cssValues)}`)
     process.exit(1)
   }
   return value
@@ -75,7 +74,7 @@ function validatePlugins(argvPlugins: ArgvList): [] {
   const pluginList = [argvPlugins].flat()
   const missedPluginList = pluginList.filter(item => !PLUGINS.some(plugin => plugin.value === item))
   if (missedPluginList.length) {
-    outro(`${bold(`暂不支持 ${gray(missedPluginList.join(', '))} 插件`)}`)
+    console.error(`${bold(`暂不支持 ${gray(missedPluginList.join(', '))} 插件`)}`)
     process.exit(1)
   }
   return pluginList as []
@@ -87,7 +86,7 @@ function validateModules(argvModules: ArgvList): [] {
   const moduleList = [argvModules].flat()
   const missedModuleList = moduleList.filter(item => !MODULES.some(module => module.value === item) && !LEGACY_MODULES.includes(item))
   if (missedModuleList.length) {
-    outro(`${bold(`暂不支持 ${gray(missedModuleList.join(', '))} 模块`)}`)
+    console.error(`${bold(`暂不支持 ${gray(missedModuleList.join(', '))} 模块`)}`)
     process.exit(1)
   }
   return moduleList as []

@@ -28,6 +28,7 @@
     "create-uni": "dist/outfile.cjs"
   },
   "files": [
+    "!template/**/node_modules/**",
     "dist/outfile.cjs",
     "template"
   ],
@@ -39,9 +40,9 @@
     "up": "cd ./template && pnpx taze@latest major -w -r && cd ./base && pnpx @dcloudio/uvm@latest --manager pnpm"
   },
   "devDependencies": {
-    "@clack/prompts": "^0.9.0",
     "@create-uni/config": "workspace:*",
     "@create-uni/shared": "workspace:*",
+    "@simon_he/vue-tui": "1.1.25",
     "@types/cross-spawn": "^6.0.6",
     "@types/ejs": "^3.1.5",
     "@types/minimist": "^1.2.5",

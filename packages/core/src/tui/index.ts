@@ -1,0 +1,230 @@
+import type { Key } from 'node:readline'
+import type { Answers, Field } from './draft'
+import type { Focus } from './layout'
+import type { Surface } from './render'
+import type { Screen } from './terminal'
+import { existsSync, statSync } from 'node:fs'
+import { drawFooter, drawHeader } from './components/actionBar'
+import { createBasicForm } from './components/basicForm'
+import { drawFieldHint, drawOptions } from './components/fieldEditor'
+import { drawNavigation } from './components/navigation'
+import { overwriteDialog } from './components/overwriteDialog'
+import { createPreview } from './components/preview'
+import { createDraft } from './draft'
+import { needsOverwrite } from './file'
+import { panelLayout } from './layout'
+import { Cancelled } from './onCancel'
+import { openTerminal } from './terminal'
+
+export type { Answers } from './draft'
+
+export function openConfigPanel(): Promise<Answers> {
+  return openTerminal<Answers>((finish) => {
+    const { draft, sections, answers, preview } = createDraft()
+    let active = 'basic'
+    let focus: Focus = 'editor'
+    let cursor = 0
+    let layout = panelLayout(0, 0)
+    let dialog: Screen | undefined
+    let error = ''
+    const basicForm = createBasicForm(draft, () => {
+      error = ''
+    })
+    const previewPanel = createPreview(preview, select)
+
+    function tabs() {
+      const items = sections()
+      if (!layout.sidebar)
+        items.push({ id: 'preview', label: '创建预览', fields: [] })
+      return items
+    }
+
+    function select(id: string, next: Focus = 'editor') {
+      active = id
+      focus = next
+      cursor = 0
+      error = ''
+    }
+
+    function stepTab(move: number) {
+      const items = tabs()
+      const index = items.findIndex(t => t.id === active)
+      select(items[(index + move + items.length) % items.length].id, 'nav')
+    }
+
+    function nextConfig(items = tabs()) {
+      const next = items[items.findIndex(item => item.id === active) + 1]
+      return next?.id === 'preview' ? undefined : next
+    }
+
+    function advance() {
+      const next = nextConfig()
+      if (!next)
+        return create()
+      previewPanel.reset()
+      select(next.id)
+    }
+
+    function create() {
+      const result = answers()
+      if (existsSync(result.projectName) && !statSync(result.projectName).isDirectory()) {
+        select('basic')
+        error = '请换一个未被文件占用的名称'
+        return
+      }
+      if (needsOverwrite(result.projectName, result.templateType)) {
+        dialog = overwriteDialog(result.projectName, (overwrite) => {
+          dialog = undefined
+          if (overwrite)
+            finish({ ...result, shouldOverwrite: true })
+        })
+      }
+      else {
+        finish(result)
+      }
+    }
+
+    function edit(i: number, field: Field) {
+      cursor = i
+      focus = 'editor'
+      error = ''
+      field.apply?.()
+      previewPanel.reset()
+    }
+
+    function draw(s: Surface) {
+      layout = panelLayout(s.cols, s.rows)
+      const { short, top, bottom, navWidth, fieldArea, hintY, sidebar } = layout
+      if (active === 'preview' && sidebar)
+        select('basic', 'preview')
+      if (!sidebar && focus === 'preview')
+        select('preview')
+
+      const items = tabs()
+      const section = items.find(item => item.id === active)!
+      drawHeader(s, short, focus === 'create', create)
+      drawNavigation(s, navWidth, top, bottom, {
+        items,
+        section,
+        focused: focus === 'nav',
+        select,
+        stepTab,
+        focus: () => { focus = 'nav' },
+      })
+
+      const { x, width } = fieldArea
+      if (navWidth) {
+        s.text(x, top, width, section.label, 'title')
+        if (section.selectedCount !== undefined)
+          s.text(x + width - 12, top, 12, `多选  ${section.selectedCount}/${section.fields.length}`, 'muted')
+      }
+      if (active === 'preview') {
+        previewPanel.draw(s, layout.previewTab)
+      }
+      else {
+        const props = { fields: section.fields, cursor, focused: focus === 'editor', edit }
+        if (active === 'basic')
+          basicForm.draw(s, fieldArea, props)
+        else
+          drawOptions(s, fieldArea, props)
+        drawFieldHint(s, x, hintY, width, short, section.fields[cursor]?.hint || '', error)
+      }
+      if (sidebar) {
+        previewPanel.drawSidebar(s, sidebar, focus === 'preview', () => {
+          focus = 'preview'
+        })
+      }
+      drawFooter(s, { section, next: nextConfig(items), cursor, focus, advance })
+      dialog?.draw(s)
+    }
+
+    function move(delta: number) {
+      if (focus === 'nav') {
+        stepTab(delta)
+      }
+      else if (focus === 'preview' || active === 'preview') {
+        previewPanel.scroll(delta)
+      }
+      else {
+        const fields = sections().find(t => t.id === active)!.fields
+        cursor = Math.max(0, Math.min(fields.length - 1, cursor + delta))
+      }
+    }
+
+    function key(text: string, key: Key) {
+      if (dialog)
+        return dialog.key(text, key)
+      if (key.name === 'f10')
+        return create()
+      if (key.name === 'tab') {
+        const zones: Focus[] = layout.sidebar ? ['nav', 'editor', 'preview', 'create'] : ['nav', 'editor', 'create']
+        focus = zones[(zones.indexOf(focus) + (key.shift ? -1 : 1) + zones.length) % zones.length]
+        return
+      }
+      if (key.name === 'escape') {
+        if (focus === 'nav')
+          throw new Cancelled()
+        focus = 'nav'
+        return
+      }
+      if (focus === 'create') {
+        if (key.name === 'return' || key.name === 'space')
+          create()
+        return
+      }
+      if (focus === 'nav') {
+        if (key.name === 'up' || key.name === 'left')
+          stepTab(-1)
+        if (key.name === 'down')
+          stepTab(1)
+        if (key.name === 'return' || key.name === 'right')
+          focus = 'editor'
+        return
+      }
+      if (key.name === 'down')
+        return move(1)
+      if (key.name === 'up')
+        return move(-1)
+      if (focus === 'preview' || active === 'preview') {
+        if (key.name === 'return')
+          create()
+        return
+      }
+      if (key.name === 'return')
+        return advance()
+      if (active === 'basic' && cursor === 0) {
+        basicForm.nameKey(text, key)
+        return
+      }
+      if (key.name === 'a' && !key.ctrl && !key.meta) {
+        sections().find(section => section.id === active)?.toggleAll?.()
+        return
+      }
+      if (key.name === 'left')
+        focus = 'nav'
+      if (key.name === 'space') {
+        const field = sections().find(t => t.id === active)!.fields[cursor]
+        edit(cursor, field)
+      }
+    }
+
+    return {
+      draw,
+      key,
+      paste(text) {
+        if (!dialog && focus === 'editor' && active === 'basic' && cursor === 0)
+          basicForm.insert(text)
+      },
+      wheel(x, _, delta) {
+        if (dialog)
+          return
+        if (layout.sidebar && x >= layout.sidebar.x)
+          focus = 'preview'
+        else if (x < layout.navWidth)
+          focus = 'nav'
+        else focus = 'editor'
+        move(delta)
+      },
+    }
+  })
+}

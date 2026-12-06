@@ -1,0 +1,2 @@
+# npm pack 会递归收集 template 下的文件。
+node_modules/

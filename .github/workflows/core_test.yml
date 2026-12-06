@@ -78,6 +78,12 @@ jobs:
       - name: Build
         run: nr build:core
 
+      - name: 检查 create-uni 发布包体积
+        working-directory: packages/core
+        run: |
+          pnpm pack --out create-uni.tgz
+          node -e "const size = require('node:fs').statSync('create-uni.tgz').size; console.log(size + ' bytes (预算 80 KiB)'); if (size > 80 * 1024) process.exit(1)"
+
       - uses: actions/cache/save@v6
         id: cache
         with:
