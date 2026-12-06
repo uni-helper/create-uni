@@ -37,7 +37,6 @@
     "@create-uni/config": "workspace:*",
     "@iconify-json/lucide": "^1.2.163",
     "@types/node": "^22.20.2",
-    "@types/pngjs": "^6.0.5",
     "@unocss/reset": "^66.13.0",
     "@vitejs/plugin-vue": "^6.1.0",
     "concurrently": "^9.2.4",

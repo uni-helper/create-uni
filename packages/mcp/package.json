@@ -33,7 +33,7 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "prepublishOnly": "nr build",
+    "prepublishOnly": "pnpm build",
     "inspect": "mcp-inspector",
     "release": "bumpp",
     "typecheck": "tsc --noEmit",

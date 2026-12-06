@@ -5,9 +5,10 @@ import type { Answers } from './tui'
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   renameSync,
-  rmdirSync,
+  rmSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
@@ -23,12 +24,11 @@ import {
   dowloadTemplate,
   getPkgManager,
   jsonStringifyWithoutKeysQuotes,
-  preOrderDirectoryTraverse,
   printFinish,
   renderTemplate,
   replaceProjectName,
+  visitFiles,
 } from './utils'
-import { postOrderDirectoryTraverse } from './utils/directoryTraverse'
 import {
   validateCssType,
   validateModules,
@@ -113,11 +113,8 @@ async function init() {
     if (!existsSync(dir))
       return
 
-    postOrderDirectoryTraverse(
-      dir,
-      dir => rmdirSync(dir),
-      file => unlinkSync(file),
-    )
+    for (const entry of readdirSync(dir))
+      rmSync(resolve(dir, entry), { recursive: true })
   }
 
   if (!result.shouldOverwrite && needsOverwrite(root, result.templateType))
@@ -204,9 +201,8 @@ async function init() {
   for (const cb of callbacks)
     await cb(dataStore)
 
-  preOrderDirectoryTraverse(
+  visitFiles(
     root,
-    () => {},
     (filepath) => {
       if (filepath.endsWith('.ejs')) {
         const template = readFileSync(filepath, 'utf-8')
@@ -224,9 +220,8 @@ async function init() {
   )
 
   if (result.needsTypeScript) {
-    preOrderDirectoryTraverse(
+    visitFiles(
       root,
-      () => {},
       (filepath) => {
         // Rename `.js` to `.ts`
         if (filepath.endsWith('.js') && !filepath.endsWith('eslint.config.js')) {
@@ -255,9 +250,8 @@ async function init() {
     writeFileSync(indexHtmlPath, indexHtmlContent.replace('src/main.js', 'src/main.ts'))
 
     // Rename <script setup> To <script setup lang="ts">
-    preOrderDirectoryTraverse(
+    visitFiles(
       resolve(root, 'src'),
-      () => {},
       (filepath) => {
         if (filepath.endsWith('.vue')) {
           const vueContent = readFileSync(filepath, 'utf8')

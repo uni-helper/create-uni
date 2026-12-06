@@ -177,7 +177,7 @@ npx @create-uni/info@latest
 - 不需要 Rust/Cargo：原生窗口二进制由 `@webviewjs/webview` 在安装依赖时按平台提供
 
 ```shell
-pnpm i            # 安装依赖，postinstall 会把 create-uni、@create-uni/info、@create-uni/gui link 到根目录
+pnpm i            # 安装依赖并链接 create-uni、@create-uni/info、@create-uni/gui
 pnpm build:core   # 构建 CLI 到 packages/core/dist/outfile.cjs
 pnpm play         # 用刚构建的产物跑一次，等价于 pnpm create-uni
 ```

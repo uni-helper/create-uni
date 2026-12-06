@@ -6,7 +6,7 @@
 
 - 语言与运行时：TypeScript（`strict: true`，目标 `es2018`），构建产物是 CJS（tsup，`target: node14`，生产 `terser` 压缩）。`packages/gui` 也是 TypeScript，用 tsdown 打包成 CJS（`dist/index.cjs`、`dist/bin.cjs`）。
 - Node.js：CI 全部用 24.x。仓库没有 `.node-version`，也没有根 `engines`；`packages/gui` 声明 `node >= 24`（`@webviewjs/webview` 的要求）。
-- pnpm：`12.3.4`，由根 `package.json` 的 `packageManager` 固定；`pnpm-workspace.yaml` 里 `packages: packages/*`，另有 `overrides` 把 `create-uni`、`@create-uni/gui`、`@create-uni/info` 指向本地目录。
+- pnpm：`12.3.4`，由根 `package.json` 的 `packageManager` 固定。`pnpm-workspace.yaml` 用 `packages: packages/*` 声明工作区。根 `package.json` 通过 `link:` 依赖把 `create-uni`、`@create-uni/gui`、`@create-uni/info` 指向本地目录。
 - `packages/gui` 不需要原生编译：`@webviewjs/webview` 通过 optionalDependencies 安装当前平台的预编译二进制，所以开发、CI 和发布都不需要 Rust 工具链。
 - 发布物：`create-uni`（`packages/core`）、`@create-uni/info`、`@create-uni/mcp`、`@create-uni/gui` → npm；gui 是 TS 源码、tsdown 打出的 JS 包，原生窗口由依赖 `@webviewjs/webview` 的平台二进制提供。`packages/config`、`packages/shared` 是 `private` 内部包，不发布；gui 界面的源码在 `packages/gui/ui`，构建后随 gui 一起发布。
 - 入口：`packages/core`、`packages/info`、`packages/mcp` 都打包成单个 `dist/outfile.cjs`；`packages/gui` 的 bin 是 `dist/bin.cjs`，加载 `dist/index.cjs`，界面是 `dist/ui/index.html`。
@@ -14,7 +14,7 @@
 ## Commands
 
 ```bash
-pnpm i                # 装依赖；postinstall 执行 scripts/link.cjs，把三个包 link 到根目录
+pnpm i                # 安装依赖并链接根清单中声明的三个本地包
 pnpm dev              # turbo 并行 dev：core/info/mcp 的 tsup watch、gui 的 tsdown + 界面 vite build watch
 pnpm dev:core         # 只 watch packages/core（CREATE_UNI_DEV=true，产物 packages/core/dist/outfile.cjs）
 pnpm dev:gui          # 只 watch packages/gui（tsdown --watch + 界面 vite build --watch）
@@ -28,7 +28,7 @@ pnpm build:mcp        # 构建 @create-uni/mcp
 pnpm play             # node packages/core/dist/outfile.cjs，用刚构建的产物跑一次
 pnpm lint             # eslint .（根配置 @uni-helper/eslint-config）
 pnpm lint:fix         # eslint . --fix
-pnpm typecheck        # tsc --noEmit（当前因 TypeScript 6 废弃选项报 TS5101/TS5107，CI 不跑）
+pnpm typecheck        # 检查工作区的 TypeScript 源码和 GUI 的 Vue 组件
 pnpm -C packages/mcp test   # vitest，唯一的单元测试（inline snapshot）
 pnpm release:core     # cd packages/core && bumpp（info/mcp/gui 同理）
 pnpm up               # 升级 packages/core/template 依赖（taze）+ uni-app 版本（uvm）
@@ -54,7 +54,7 @@ pnpm up               # 升级 packages/core/template 依赖（taze）+ uni-app 
 
 - **gui 要先构建 dist，界面产物在 `dist/ui`**：`packages/gui` 的 bin 指向 `dist/bin.cjs`，运行前需要 `pnpm build:gui`（`pnpm dev` 里的 tsdown watch 会构建）；界面由 `packages/gui/ui` 的 Vite 应用生成到 `dist/ui/index.html`，GUI 用 `readFileSync` 读取，缺失时显示内置提示页。`pnpm dev`/`pnpm dev:gui` 并行跑 `tsdown --watch` 和 `vite build --watch`，界面直接写进 `dist/ui`，不再启动或探测 dev server；`CREATE_UNI_GUI_DEV` 只用于开启 DevTools 和调整提示文案。发布时 `prepublishOnly` 会构建 dist 和界面。
 - **构建期有两条代码路径**：`// #if CREATE_UNI_DEV` / `// #if !CREATE_UNI_DEV` 由 `unplugin-preprocessor-directives`（esbuild 插件）在构建时裁剪。dev 分支用本地 `pnpm create-uni-gui` 并设置 `CREATE_UNI_GUI_DEV=1`，发布分支用 `composeCommand()` 拼出的远程命令。改 `command/actions/{gui,info}.ts` 时两个分支都要写，重复声明靠 `// #ts-expect-error` 压住。
-- **`@create-uni/config` 和 `@create-uni/shared` 不以构建产物被消费**：它们的 `main` 指向 `src/index.ts`，`exports` 是 `"./*": "./*"`，所以源码里会出现 `@create-uni/config/src/type` 这种深路径 import。这是故意的，不要改成从构建产物导入。
+- **`@create-uni/config` 和 `@create-uni/shared` 不以构建产物被消费**：它们的 `main` 指向 `src/index.ts`，`exports` 支持直接引用源码。`@create-uni/config` 为 `src/type` 和 `src/template.data` 显式声明了无扩展名入口，以便 `bundler` 模式解析。
 - **`ano` 强制 UnoCSS**：`src/index.ts` 里选中 `ano` 时会覆盖用户传入的 cssType；`-m unocss` 是旧版写法，会被迁移成 `--css unocss`。
 - **模板渲染顺序**：`base` → `config/*` → `plugin/*`（选了任何 UI 库时自动补 `import` 插件）→ `module/*` → `UI/*`。后渲染的片段通过 `deepMerge` 覆盖前面的 `package.json`。
 - **非 custom 模板不走本地渲染**：`templateType.type !== 'custom'` 时直接 `cloneRepo` 到目标目录，`packages/core/template` 完全不参与。

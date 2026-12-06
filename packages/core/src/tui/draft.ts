@@ -105,7 +105,7 @@ export function createDraft() {
         label: t.label,
         mark: draft.templateType.type === t.value ? '●' : '○',
         hint: t.plainDescription,
-        apply: () => { draft.templateType = { type: t.value, url: t.url, callBack: t.callBack } },
+        apply: () => { draft.templateType = { type: t.value, url: t.url } },
       })),
     ]
     const items: Section[] = [

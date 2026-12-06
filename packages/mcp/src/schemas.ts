@@ -56,3 +56,6 @@ export const createCustomSchema = z.object({
   cssType: cssTypeSchema,
   needsEslint: z.boolean().optional().describe('是否需要ESLint配置, 统一代码风格和质量').default(false),
 })
+
+export type CreateWithTemplateOptions = z.output<typeof createWithTemplateSchema>
+export type CreateCustomOptions = z.output<typeof createCustomSchema>

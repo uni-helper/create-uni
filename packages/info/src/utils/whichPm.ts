@@ -1,22 +1,23 @@
+import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
-import { pathExists } from 'path-exists'
+
+function pathExists(path: string) {
+  return fs.access(path).then(() => true, () => false)
+}
 
 export async function whichPm() {
   const pkgPath = process.cwd()
   const modulesPath = join(pkgPath, 'node_modules')
 
-  const existsYarnFlagFile = await pathExists(join(modulesPath, '.yarn-integrity'))
-  if (existsYarnFlagFile)
-    return { name: 'yarn' }
+  if (await pathExists(join(modulesPath, '.yarn-integrity')))
+    return 'yarn'
 
-  const existsPnpmFlagFile = await pathExists(join(modulesPath, '.modules.yaml'))
-  if (existsPnpmFlagFile)
-    return { name: 'pnpm' }
+  if (await pathExists(join(modulesPath, '.modules.yaml')))
+    return 'pnpm'
 
   if (await pathExists(join(pkgPath, 'bun.lockb')))
-    return { name: 'bun' }
+    return 'bun'
 
-  const modulesExists = await pathExists(modulesPath)
-  return modulesExists ? { name: 'npm' } : null
+  return (await pathExists(modulesPath)) ? 'npm' : undefined
 }

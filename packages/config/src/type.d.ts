@@ -40,11 +40,6 @@ interface BaseTemplateListCommon {
    * 演练场
    */
   playground?: string
-  /**
-   * 模板下载完成后的回调函数
-   * @param {string} root - 模板下载的根目录
-   */
-  callBack?: (root: string) => void
 }
 
 interface BaseTemplateListWithUrl extends BaseTemplateListCommon {
@@ -57,7 +52,7 @@ interface BaseTemplateListWithUrl extends BaseTemplateListCommon {
   list?: never // 确保list不会出现在这个类型中
 }
 
-export interface BaseTemplateListWithList extends BaseTemplateListCommon {
+interface BaseTemplateListWithList extends BaseTemplateListCommon {
   url?: never // 确保url不会出现在这个类型中
   /**
    * 模板列表
@@ -77,7 +72,6 @@ interface CustomTempValue {
 export interface UnCustomTempValue {
   type: string
   url: AtLeastOne<GithubGitee>
-  callBack?: (root: string) => void
 }
 
 export type TemplateValue = UnCustomTempValue | CustomTempValue

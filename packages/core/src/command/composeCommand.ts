@@ -1,5 +1,5 @@
 import process from 'node:process'
-import { pkgFromUserAgent } from '@/utils'
+import { pkgFromUserAgent } from '../utils'
 
 export function composeCommand(
   command: string,

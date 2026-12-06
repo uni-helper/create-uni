@@ -59,5 +59,4 @@ export async function dowloadTemplate(data: UnCustomTempValue, name: string, roo
   }
 
   replaceProjectName(root, name)
-  data.callBack?.(root)
 }

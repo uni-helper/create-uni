@@ -1,11 +1,10 @@
 import process from 'node:process'
-import { green, red } from 'kolorist'
+import { green } from 'kolorist'
 
 class Ora {
   private message: string
   private interval: NodeJS.Timeout | null
   private frames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏']
-  private cross = '✖'
   private tick = '✔'
 
   constructor(message: string) {
@@ -25,13 +24,6 @@ class Ora {
       i++
     }, 100)
     return this
-  }
-
-  fail(message: string): void {
-    if (!this.interval)
-      return
-    clearInterval(this.interval)
-    process.stdout.write('\r' + `${red(this.cross)} ${this.setFinishMessage(message)}\n`)
   }
 
   succeed(message: string): void {

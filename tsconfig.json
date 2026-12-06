@@ -2,14 +2,16 @@
   "compilerOptions": {
     "target": "es2018",
     "lib": ["esnext"],
-    "baseUrl": ".",
     "module": "esnext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
+    "types": ["node"],
     "strict": true,
     "strictNullChecks": true,
     "esModuleInterop": true,
     "skipDefaultLibCheck": true,
     "skipLibCheck": true
-  }
+  },
+  "include": ["packages/**/*.ts"],
+  "exclude": ["**/node_modules", "**/dist", "packages/gui"]
 }

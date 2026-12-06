@@ -17,7 +17,7 @@ pnpm build:mcp               # 根目录的等价构建写法
 | 文件 | 职责 |
 | --- | --- |
 | `src/index.ts` | `McpServer` 装配 + `registerTool` 两个工具 + `StdioServerTransport`；文件末尾直接 connect |
-| `src/schemas.ts` | Zod schema。枚举值全部由 `getConfigValuesAsEnum` / `getTemplateValuesAsEnum` 从 `@create-uni/config` 现算，`.describe()` 里塞的是拼好的提示词 |
+| `src/schemas.ts` | 枚举和提示词由 `@create-uni/config` 生成，处理函数的入参类型从 Zod 校验后的输出推导 |
 | `src/handlers.ts` | 把入参拼成 CLI 参数数组，`sync('npx', ['create-uni@latest', ...args])` 真的去跑命令 |
 | `src/utils.ts` | `promptBuilder` / `templatePromptBuilder` 把选项数据拼成给模型看的枚举说明，`flattenTemplateList` 展开分组模板 |
 

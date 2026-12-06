@@ -33,7 +33,7 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "prepublishOnly": "nr build",
+    "prepublishOnly": "pnpm build",
     "release": "bumpp",
     "typecheck": "tsc --noEmit"
   },
@@ -41,7 +41,6 @@
     "@create-uni/shared": "workspace:*",
     "@types/envinfo": "^7.8.4",
     "envinfo": "^7.14.0",
-    "kolorist": "^1.8.0",
-    "path-exists": "^5.0.0"
+    "kolorist": "^1.8.0"
   }
 }

@@ -1,5 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
-import type { CreateCustomOptions, CreateWithTemplateOptions } from './types.js'
+import type { CreateCustomOptions, CreateWithTemplateOptions } from './schemas.js'
 import { CSS, MODULES, PLUGINS, TEMPLATES, UI } from '@create-uni/config'
 import { canSkipEmptying } from '@create-uni/shared'
 import { sync } from 'cross-spawn'
@@ -8,7 +8,7 @@ import { flattenTemplateList } from './utils.js'
 /**
  * 构建命令行参数
  */
-function buildCommandArgs(options: CreateCustomOptions & { templateType?: string }): string[] {
+function buildCommandArgs(options: Partial<CreateCustomOptions> & { name: string, templateType?: string }): string[] {
   const args: string[] = []
 
   // 项目名称

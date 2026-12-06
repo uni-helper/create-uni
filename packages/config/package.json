@@ -17,6 +17,8 @@
   "bugs": "https://github.com/uni-helper/create-uni/issues",
   "exports": {
     ".": "./src/index.ts",
+    "./src/template.data": "./src/template.data.ts",
+    "./src/type": "./src/type.d.ts",
     "./*": "./*"
   },
   "main": "./src/index.ts",

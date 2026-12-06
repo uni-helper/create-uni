@@ -21,7 +21,7 @@ node packages/info/dist/outfile.cjs   # 在目标 uni-app 项目根目录下执�
 | `src/constants/index.ts` | `uniDependenciesMap`：uni-helper 包 → 它依赖的第三方包（如 `@uni-helper/uni-use` → `@vueuse/core`），用来在报告里补出实际版本 |
 | `src/utils/dependencies.ts` | 从 `@dcloudio/uni-app` 的存在与否判断是否在 uni-app 项目里，分组依赖 |
 | `src/utils/extensions.ts` | 读 VSCode 扩展目录，筛出 uni-helper 与 Volar |
-| `src/utils/whichPm.ts` | 通过 lock 文件/环境判断包管理器 |
+| `src/utils/whichPm.ts` | 依次检查 Yarn、pnpm 的安装标记、Bun 锁文件和 `node_modules` 目录，返回包管理器名称 |
 
 ## 注意
 

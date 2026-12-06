@@ -10,7 +10,7 @@ import { getBaseDependencies, getUniHelperDependencies } from './utils/dependenc
 import { getUniHelperExtensions, getVolarExtensions, getVSCodeExtensions, paserExtensionList } from './utils/extensions'
 import { whichPm } from './utils/whichPm'
 
-export async function getBaseEnvInfo() {
+async function getBaseEnvInfo() {
   const loadingStopInfo = {
     message: '',
     code: 0,
@@ -63,8 +63,6 @@ export async function getBaseEnvInfo() {
     }
   }
 
-  const pm = await whichPm()
-
   return {
     os,
     node,
@@ -74,12 +72,12 @@ export async function getBaseEnvInfo() {
     volarExtensions,
     packageInfo,
     uniHelperDependencies,
-    packageManager: pm?.name,
+    packageManager: await whichPm(),
     loadingStopInfo,
   }
 }
 
-export async function getUniAppInfo() {
+async function getUniAppInfo() {
   console.log(generateBanner('@uni-create/info - 快速检测 uni-app 环境信息'))
   console.log()
   const loading = ora('正在获取环境信息...').start()

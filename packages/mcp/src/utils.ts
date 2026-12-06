@@ -24,11 +24,7 @@ export function promptBuilder(
   config: readonly Options[],
   prefix: string,
 ): string {
-  const descriptions = config.map((module) => {
-    const parts = module.value ? [`- ${module.value}: ${module.hint}`] : [`- " ": 不安装`]
-
-    return parts.join(' ')
-  })
+  const descriptions = config.map(({ value, hint }) => value ? `- ${value}: ${hint}` : '- " ": 不安装')
 
   return `${prefix}: \n${descriptions.join('\n')}`
 }

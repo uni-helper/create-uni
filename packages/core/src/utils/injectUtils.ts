@@ -42,7 +42,6 @@ function mergeExtraConfig(oldConfig: Record<string, any> | null, config: Record<
 }
 
 export const injectUtils = {
-  deepMerge,
   addResolver,
   addImport,
   mergeExtraConfig,

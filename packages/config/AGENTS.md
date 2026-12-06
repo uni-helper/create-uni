@@ -1,6 +1,6 @@
 # @create-uni/config
 
-模板、插件、模块、UI 库、原子化 CSS 的选项数据。私有包，不发布，也没有构建步骤：`main` 直接指向 `src/index.ts`，`exports` 是 `"./*": "./*"`，所以其他包会出现 `@create-uni/config/src/template.data` 这类深路径 import。这是故意的。
+模板、插件、模块、UI 库、原子化 CSS 的选项数据。私有包的 `main` 直接指向 `src/index.ts`，`exports` 支持直接引用源码。其中 `src/template.data` 和 `src/type` 有显式映射，供 `bundler` 模式解析无扩展名的导入。
 
 命令、测试、提交规范见根 [AGENTS.md](../../AGENTS.md)，本包没有自己的命令。
 

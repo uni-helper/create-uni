@@ -23,14 +23,14 @@ create-uni/
 │   ├── info/       @create-uni/info：检测 uni-app 项目的依赖、环境和 VSCode 插件
 │   ├── mcp/        @create-uni/mcp：MCP 服务，把创建项目的能力暴露给 AI 助手
 │   └── shared/     公用方法：banner、spinner、目录非空判断（私有包）
-├── scripts/        postinstall 的 link 脚本、dev 健康检查、uni-app 升级检测
+├── scripts/        dev 健康检查、uni-app 升级检测
 └── .github/        CI、发布 workflow 和截图
 ```
 
 ## 本地开发
 
 ```shell
-pnpm i            # 安装依赖。postinstall 会执行 scripts/link.cjs，把 create-uni、@create-uni/info、@create-uni/gui link 到根目录
+pnpm i            # 安装依赖并链接根清单中声明的 create-uni、@create-uni/info、@create-uni/gui
 pnpm dev          # turbo 并行跑所有包的 dev：core/info/mcp 的 tsup watch、gui 的 tsdown + 界面 vite build watch
 ```
 
@@ -67,11 +67,11 @@ pnpm play         # node ./packages/core/dist/outfile.cjs，用刚构建的产�
 ```shell
 pnpm lint         # eslint .（根配置 @uni-helper/eslint-config）
 pnpm lint:fix     # eslint . --fix
-pnpm typecheck    # tsc --noEmit
+pnpm typecheck    # 检查工作区的 TypeScript 源码和 GUI 的 Vue 组件
 pnpm -C packages/mcp test # vitest，packages/mcp 的单元测试（含 inline snapshot）
 ```
 
-`pnpm typecheck` 目前会报 `TS5101`/`TS5107`：根 `tsconfig.json` 用了 `baseUrl` 和 `moduleResolution: node10`，TypeScript 6 把它们标记为废弃。CI 不跑这条命令，检查实际靠 `pnpm lint`。
+根 `pnpm typecheck` 先用 `tsc --noEmit` 检查工作区的 Node 包，再调用 GUI 包的类型检查命令，由 `vue-tsc` 检查 Vue 组件。
 
 `packages/core` 和 `packages/info` 没有单元测试，正确性靠真的生成一个项目来验证，CI 也是这么做的：
 
@@ -92,7 +92,7 @@ cd /tmp && node ~/path/to/create-uni/packages/core/dist/outfile.cjs demo --ts -m
 
 ### 提交前
 
-`simple-git-hooks` 已在 `pnpm i` 时装好，`pre-commit` 会执行 `pnpm lint-staged`，即对暂存文件跑 `eslint --fix`。它只管 ESLint，不跑 typecheck 和测试，这两项要自己跑（typecheck 的现状见上一节）。
+`simple-git-hooks` 已在 `pnpm i` 时装好，`pre-commit` 会执行 `pnpm lint-staged`，即对暂存文件跑 `eslint --fix`。类型检查和测试需要单独运行。
 
 ## 代码架构
 
@@ -126,7 +126,7 @@ ci: 将 node 版本更新至 24.x
 ## Pull Request 指南
 
 - 说明改了什么、为什么改，涉及交互或参数设计时先开 issue 讨论方案。
-- 本地至少跑通 `pnpm lint`；动了 `packages/core` 再按上文手动生成一次项目。`pnpm typecheck` 目前会报错，见「测试与检查」一节。
+- 本地至少跑通 `pnpm lint`。改动 `packages/core` 时，按上文手动生成一次项目。
 - CI 会在 Windows 和 macOS 两个平台、Node 24 上跑，`core_test.yml` 的矩阵较宽，跑得慢是正常的。
 - 新增的 UI 库、模块要同时加进 CI 矩阵（`core_test.yml` 的 `flag-for-ui`、`flag-for-plugin`），否则后续版本不会被自动验证。
 

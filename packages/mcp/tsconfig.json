@@ -3,7 +3,7 @@
     "target": "ES2022",
     "rootDir": "./src",
     "module": "esnext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "strict": true,
     "outDir": "./build",

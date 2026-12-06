@@ -1,4 +1,4 @@
-import type { BaseTemplateListWithList, Options, TemplateList, TemplateValue } from './type'
+import type { Options, TemplateList, TemplateValue } from './type'
 import CSS from './css.data'
 import MODULES from './module.data'
 import PLUGINS from './plugin.data'
@@ -14,7 +14,6 @@ export {
 }
 
 export type {
-  BaseTemplateListWithList,
   Options,
   TemplateList,
   TemplateValue,

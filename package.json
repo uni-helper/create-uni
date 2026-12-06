@@ -40,8 +40,7 @@
     "build": "turbo build",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "typecheck": "tsc --noEmit",
-    "postinstall": "node scripts/link.cjs",
+    "typecheck": "tsc --noEmit && pnpm -C packages/gui typecheck",
     "up": "cd ./packages/core && pnpm run up"
   },
   "dependencies": {
@@ -50,11 +49,9 @@
     "create-uni": "link:packages/core"
   },
   "devDependencies": {
-    "@antfu/ni": "^30.5.0",
     "@types/node": "^22.20.2",
     "@uni-helper/eslint-config": "^0.7.5",
     "bumpp": "^12.3.0",
-    "consola": "^3.4.2",
     "cross-env": "^10.1.0",
     "eslint": "10.10.0",
     "lint-staged": "^17.5.0",

@@ -11,5 +11,5 @@
     "skipDefaultLibCheck": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tsdown.config.ts"]
+  "include": ["src", "bump.config.ts", "tsdown.config.ts"]
 }

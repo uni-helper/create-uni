@@ -1,5 +1,5 @@
 import process from 'node:process'
-import { helpMessage } from '@/constants'
+import { helpMessage } from '../constants'
 import { actionGuiCLI } from './actions/gui'
 import { actionInfoCLI } from './actions/info'
 
