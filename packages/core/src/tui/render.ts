@@ -1,36 +1,72 @@
 import type { Cell, Style } from '@simon_he/vue-tui/core'
 import process from 'node:process'
-import { charCellWidth, createTerminal } from '@simon_he/vue-tui/core'
+import { charCellWidth } from '@simon_he/vue-tui/core'
 
-export type Tone = 'plain' | 'title' | 'muted' | 'accent' | 'active' | 'formFocus' | 'button' | 'warning'
-export const styles: Record<Tone, Style> = {
+// 品牌色取自仓库的提示符标志。成对指定色带的前景和背景，正文沿用终端主题。
+const depth = process.stdout.getColorDepth?.() ?? 1
+const pine = depth >= 8 ? '#123e32' : 'black'
+const mint = depth >= 8 ? '#91edb6' : 'green'
+const paper = depth >= 8 ? '#e4f6e9' : 'white'
+const cardBackground = depth >= 8 ? '#e1dfef' : 'white'
+const codeBackground = depth >= 8 ? '#edecf5' : 'white'
+const ink = depth >= 8 ? '#22263a' : 'black'
+
+export const styles = {
   plain: {},
   title: { bold: true },
   muted: { dim: true },
   accent: { fg: 'green', bold: true },
-  active: { inverse: true, bold: true },
-  formFocus: { inverse: true },
-  button: { bg: 'green', fg: 'black', bold: true },
+  finishPaper: { fg: ink, bg: cardBackground },
+  finishTitle: { fg: ink, bg: cardBackground, bold: true },
+  finishAccent: { fg: depth >= 8 ? '#5744a0' : 'blue', bg: cardBackground, bold: true },
+  finishStatus: { fg: depth >= 8 ? '#26553d' : 'black', bg: depth >= 8 ? '#d9eeda' : 'green', bold: true },
+  finishCode: { fg: depth >= 8 ? '#594486' : 'blue', bg: codeBackground },
+  finishExecutable: { fg: depth >= 8 ? '#246653' : 'green', bg: codeBackground },
+  finishPath: { fg: depth >= 8 ? '#884925' : 'red', bg: codeBackground },
+  finishGithub: { fg: 'white', bg: depth >= 8 ? '#393353' : 'blue', bold: true },
+  finishSponsor: { fg: depth >= 8 ? '#722d49' : 'black', bg: depth >= 8 ? '#f4dce5' : 'magentaBright', bold: true },
+  active: { fg: paper, bg: pine, bold: true },
+  brand: { fg: mint, bg: pine, bold: true },
+  masthead: { fg: paper, bg: pine },
+  button: { fg: pine, bg: mint, bold: true },
   warning: { fg: 'yellow', bold: true },
+  destructive: { fg: 'black', bg: 'yellow', bold: true },
+} satisfies Record<string, Style>
+export type Tone = keyof typeof styles
+
+function colorCode(color: string, channel: 38 | 48 | 58) {
+  if (color.startsWith('#')) {
+    const rgb = Number.parseInt(color.slice(1), 16)
+    if (depth === 8) {
+      const cube = (channel: number) => Math.max(0, Math.min(5, Math.round((channel - 55) / 40)))
+      const index = 16 + 36 * cube(rgb >> 16) + 6 * cube((rgb >> 8) & 255) + cube(rgb & 255)
+      return channel === 58 ? `58:5:${index}` : `${channel};5;${index}`
+    }
+    const channels = [rgb >> 16, (rgb >> 8) & 255, rgb & 255]
+    return channel === 58 ? `58:2::${channels.join(':')}` : `${channel};2;${channels.join(';')}`
+  }
+  const index = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'].indexOf(color.replace(/Bright$/, ''))
+  const bright = color.endsWith('Bright')
+  if (channel === 58)
+    return `58:5:${index + (bright ? 8 : 0)}`
+  return String((channel === 48 ? 40 : 30) + index + (bright ? 60 : 0))
 }
 
 function sgr(style: Style) {
-  const codes = [0]
+  const codes = ['0']
   if (style.bold)
-    codes.push(1)
+    codes.push('1')
   if (style.dim)
-    codes.push(2)
-  if (style.inverse || (process.env.NO_COLOR && style.bg))
-    codes.push(7)
-  if (!process.env.NO_COLOR) {
-    if (style.bg === 'green')
-      codes.push(42)
-    if (style.fg === 'black')
-      codes.push(30)
-    if (style.fg === 'green')
-      codes.push(32)
-    if (style.fg === 'yellow')
-      codes.push(33)
+    codes.push('2')
+  if (process.env.NO_COLOR) {
+    if (style.bg && style.bold)
+      codes.push('7')
+  }
+  else {
+    if (style.fg)
+      codes.push(colorCode(style.fg, 38))
+    if (style.bg)
+      codes.push(colorCode(style.bg, 48))
   }
   return `\x1B[${codes.join(';')}m`
 }
@@ -54,23 +90,18 @@ export function renderRow(cells: readonly Cell[], boundaries?: Set<number>, offs
   return row
 }
 
-function textWidth(text: string) {
+export function textWidth(text: string) {
   return Array.from(text).reduce((total, ch) => total + charCellWidth(ch), 0)
 }
 
-// 完成面板直接写入终端历史，长命令由终端自然折行，便于退出后复制。
-export function printTerminalLines(lines: { text: string, tone: Tone }[]) {
-  const widths = lines.map(line => textWidth(line.text))
-  const term = createTerminal({ cols: Math.max(1, ...widths), rows: lines.length })
-  try {
-    lines.forEach(({ text, tone }, y) => term.write(text, { x: 0, y, style: styles[tone] }))
-    term.commit()
-    const rows = lines.map((_, y) => renderRow(term.getRow(y).slice(0, widths[y])))
-    process.stdout.write(`${rows.join('\x1B[0m\n')}\x1B[0m\n`)
-  }
-  finally {
-    term.dispose()
-  }
+export function terminalText(text: string, tone: Tone, url?: string) {
+  const style: Style = styles[tone]
+  if (!url)
+    return `${sgr(style)}${text}\x1B[0m`
+
+  // 有些终端强制给 OSC 8 链接加虚线，但允许应用指定线条颜色。
+  const underline = style.bg && !process.env.NO_COLOR ? `;${colorCode(style.bg, 58)}` : ''
+  return `${sgr(style)}\x1B[24${underline}m\x1B]8;;${url}\x1B\\${text}\x1B]8;;\x1B\\\x1B[0m`
 }
 
 export function centerLabel(text: string, width: number) {

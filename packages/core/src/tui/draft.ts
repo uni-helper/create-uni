@@ -27,6 +27,7 @@ export interface Field {
 export interface Section {
   id: string
   label: string
+  title: string
   fields: Field[]
   selectedCount?: number
   toggleAll?: () => void
@@ -109,15 +110,15 @@ export function createDraft() {
       })),
     ]
     const items: Section[] = [
-      { id: 'basic', label: '基础配置', fields: basics },
-      { id: 'template', label: '项目模板', fields: templateFields },
+      { id: 'basic', label: '基础配置', title: '设置项目信息', fields: basics },
+      { id: 'template', label: '项目模板', title: '选择起始模板', fields: templateFields },
     ]
     if (custom) {
       items.push(
-        { id: 'plugins', label: 'Vite 插件', ...multi(PLUGINS, draft.pluginList, !!draft.UIName) },
-        { id: 'modules', label: '扩展库', ...multi(MODULES, draft.moduleList) },
-        { id: 'ui', label: '组件库', fields: choices(UI, draft.UIName, (value) => { draft.UIName = value }) },
-        { id: 'css', label: '原子化 CSS', fields: draft.UIName === 'ano'
+        { id: 'plugins', label: 'Vite 插件', title: '配置 Vite 插件', ...multi(PLUGINS, draft.pluginList, !!draft.UIName) },
+        { id: 'modules', label: '扩展库', title: '添加扩展库', ...multi(MODULES, draft.moduleList) },
+        { id: 'ui', label: '组件库', title: '选择组件库', fields: choices(UI, draft.UIName, (value) => { draft.UIName = value }) },
+        { id: 'css', label: '原子化 CSS', title: '选择原子化 CSS', fields: draft.UIName === 'ano'
           ? [{ label: 'UnoCSS', mark: '●', hint: '使用 ano-ui 时必须启用 UnoCSS' }]
           : choices(CSS, draft.cssType, (value) => { draft.cssType = value }) },
       )

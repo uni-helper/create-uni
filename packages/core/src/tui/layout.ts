@@ -8,20 +8,19 @@ export interface Area {
 }
 
 export function panelLayout(cols: number, rows: number) {
-  const short = rows < 16
-  const top = short ? 2 : 4
-  const bottom = rows - 2
-  const navWidth = cols >= 58 ? (cols >= 96 ? 19 : 15) : 0
-  const previewWidth = cols >= 76 ? Math.min(34, Math.floor(cols * 0.3)) : 0
+  const short = rows < 21
+  const pad = cols >= 96 ? 4 : cols >= 50 ? 2 : 1
+  const navY = short ? 1 : 4
+  const top = navY + (short ? 2 : 3)
+  const bottom = rows - (short ? 2 : 3)
+  const previewWidth = cols >= 76 ? Math.min(42, Math.floor(cols / 3)) : 0
   const sidebar: Area | undefined = previewWidth
-    ? { x: cols - previewWidth, y: top, width: previewWidth, height: bottom - top }
+    ? { x: cols - pad - previewWidth, y: top, width: previewWidth, height: bottom - top }
     : undefined
-
-  const x = navWidth + (navWidth ? 2 : 1)
-  const width = cols - previewWidth - x - 1
+  const width = (sidebar?.x ?? cols) - pad * 2
   const y = top + (short ? 1 : 2)
   const hintY = bottom - (short ? 1 : 2)
-  const fieldArea = { x, y, width, height: Math.max(1, hintY - y) }
-  const previewTab = { x, y, width, height: Math.max(1, bottom - y) }
-  return { short, top, bottom, navWidth, sidebar, fieldArea, hintY, previewTab }
+  const fieldArea = { x: pad, y, width, height: Math.max(1, hintY - y) }
+  const previewTab = { x: pad, y, width, height: Math.max(1, bottom - y) }
+  return { pad, short, navY, top, sidebar, fieldArea, hintY, previewTab }
 }

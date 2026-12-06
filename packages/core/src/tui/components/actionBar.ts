@@ -1,14 +1,21 @@
 import type { Section } from '../draft'
 import type { Focus } from '../layout'
 import type { Surface } from '../render'
-import { centerLabel } from '../render'
+import { textWidth } from '../render'
 
-export function drawHeader(s: Surface, short: boolean, focused: boolean, create: () => void) {
-  const { cols } = s
-  const buttonW = Math.min(cols, 16)
-  s.text(1, short ? 0 : 1, cols - buttonW - 2, 'create-uni  /  新建项目', 'title')
-  s.text(cols - buttonW, short ? 0 : 1, buttonW - 1, centerLabel(focused ? '› F10 创建项目' : 'F10 创建项目', buttonW - 1), focused ? 'active' : 'button', create)
-  s.text(0, short ? 1 : 2, cols, '─'.repeat(cols), 'muted')
+export function drawHeader(s: Surface, pad: number, short: boolean, focused: boolean, create: () => void) {
+  const h = short ? 1 : 3
+  const y = short ? 0 : 1
+  for (let row = 0; row < h; row++)
+    s.text(0, row, s.cols, '', 'masthead')
+  s.text(pad, y, 10, 'create-uni', 'brand')
+
+  const label = focused ? ' › F10 创建 ' : ' F10 创建 '
+  const w = textWidth(label)
+  const buttonX = s.cols - pad - w
+  if (buttonX - pad >= 31)
+    s.text(pad + 13, y, buttonX - pad - 13, '新建 uni-app 项目', 'masthead')
+  s.text(buttonX, y, w, label, focused ? 'button' : 'active', create)
 }
 
 interface FooterProps {
@@ -16,29 +23,46 @@ interface FooterProps {
   next?: Section
   cursor: number
   focus: Focus
-  advance: () => void
+  activate: () => void
 }
 
-export function drawFooter(s: Surface, { section, next, cursor, focus, advance }: FooterProps) {
-  const { cols, rows } = s
-  s.text(0, rows - 2, cols, '─'.repeat(cols), 'muted')
-  const reviewing = focus === 'preview' || section.id === 'preview'
-  const canAdvance = !reviewing && focus !== 'create'
-  const actionWidth = canAdvance ? Math.min(cols, cols < 54 ? 16 : 24) : 0
-  const typingName = section.id === 'basic' && cursor === 0
-  let help = `${typingName ? '输入名称' : '空格 选择'}  Enter ${next ? '继续' : '创建'}`
-  if (section.toggleAll)
-    help = `A ${section.selectedCount === section.fields.length ? '取消全选' : '全选'}  ${help}`
-  if (focus === 'nav')
-    help = '↑↓ 选分类  Enter 编辑'
-  else if (focus === 'create')
-    help = 'Enter 创建项目'
-  else if (reviewing)
-    help = '↑↓ 滚动预览  Enter 创建'
-  const shortcuts = cols >= 76 ? '   Tab 切区   F10 创建   Ctrl+C 退出' : ''
-  s.text(1, rows - 1, cols - actionWidth - 1, help + shortcuts, 'muted')
-  if (canAdvance) {
-    const label = !next ? '↵ 创建项目 F10' : cols < 54 ? '↵ 下一步' : `↵ 下一步 → ${next.label}`
-    s.text(cols - actionWidth, rows - 1, actionWidth - 1, centerLabel(label, actionWidth - 1), 'button', advance)
+export function drawFooter(s: Surface, pad: number, short: boolean, { section, next, cursor, focus, activate }: FooterProps) {
+  const y = s.rows - (short ? 1 : 2)
+  const available = Math.max(0, s.cols - pad * 2)
+  s.text(pad, y - 1, available, '─'.repeat(available), 'muted')
+  const review = focus === 'preview' || (focus === 'editor' && section.id === 'preview')
+  const editing = focus === 'editor' && !review
+  const submitting = review || focus === 'create' || (editing && !next)
+  let action = '编辑'
+  if (submitting)
+    action = '创建项目'
+  else if (editing && next)
+    action = s.cols >= 66 ? `继续 · ${next.label}` : '下一步'
+  const label = ` ↵ ${action} `
+  const actionWidth = textWidth(label)
+  const actionX = s.cols - pad - actionWidth
+  s.text(actionX, y, actionWidth, label, 'button', activate)
+  const name = section.id === 'basic' && cursor === 0
+  const hints: string[] = []
+  if (focus === 'nav') {
+    hints.push('←→ 切换分类')
+  }
+  else if (review) {
+    hints.push('↑↓ 滚动')
+  }
+  else if (editing) {
+    hints.push(name ? '输入名称' : '空格 选择')
+    if (section.toggleAll)
+      hints.push(section.selectedCount === section.fields.length ? 'A 清除' : 'A 全选')
+    hints.push('↑↓ 移动')
+  }
+  hints.push('Tab 切区', focus === 'nav' ? 'Esc 退出' : 'Esc 导航')
+  let x = pad
+  for (const hint of hints) {
+    const w = textWidth(hint)
+    if (x + w > actionX - 1)
+      continue
+    s.text(x, y, w, hint, 'plain')
+    x += w + 2
   }
 }

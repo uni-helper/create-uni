@@ -49,50 +49,44 @@ export function createBasicForm(draft: { projectName: string, needsEslint: boole
   }
 
   function draw(s: Surface, { x, y: top, width, height }: Area, { fields, cursor, focused, edit }: EditorProps) {
-    const stacked = width < 32
-    const labelWidth = stacked ? 0 : 12
-    const controlWidth = width - labelWidth
-    const groupCount = fields.length > 1 ? 3 : 1
-    const gap = height >= fields.length + (stacked ? groupCount : 0) + groupCount - 1 ? 1 : 0
-    let line = 0
-    const layout = fields.map((field, i) => {
-      const label = field.mark ? (fields[i - 1]?.mark ? '' : '开发语言') : field.label
-      if (i > 0 && label)
-        line += gap
-      const labelLine = line
-      if (stacked && label)
-        line++
-      return { field, label, labelLine, controlLine: line++ }
-    })
-    const offset = Math.max(0, layout[cursor].controlLine - height + 1)
-    layout.forEach(({ field, label, labelLine, controlLine }, i) => {
+    const sideBySide = width >= 34
+    const gap = height >= (sideBySide ? 8 : 9) ? 1 : 0
+    const langY = 2 + gap
+    const lintY = langY + (sideBySide ? 2 : 3) + gap
+    const rows = [1, langY + 1, langY + (sideBySide ? 1 : 2), lintY + 1]
+    const offset = Math.max(0, rows[cursor] - height + 1)
+    const drawLabel = (row: number, label: string) => {
+      if (row >= offset && row < offset + height)
+        s.text(x, top + row - offset, width, label, 'title')
+    }
+    drawLabel(0, '项目名称')
+    if (fields.length > 1) {
+      drawLabel(langY, '开发语言')
+      drawLabel(lintY, '代码检查')
+    }
+    fields.forEach((field, i) => {
+      const row = rows[i] - offset
+      if (row < 0 || row >= height)
+        return
       const chosen = focused && i === cursor
       const click = () => edit(i, field)
-      if (label && labelLine >= offset && labelLine < offset + height) {
-        const groupFocused = chosen || (field.mark && focused && fields[cursor].mark)
-        s.text(x, top + labelLine - offset, stacked ? width : labelWidth, `${groupFocused ? '›' : ' '} ${label}`, groupFocused ? 'accent' : 'muted', field.mark ? undefined : click)
+      const language = i === 1 || i === 2
+      const left = x + (sideBySide && i === 2 ? 17 : 0)
+      const w = language && sideBySide ? 16 : width
+      let value = field.label
+      if (i === 0) {
+        const chars = Array.from(draft.projectName)
+        const leading = clip(chars.slice(0, caret).join(''), w - 4, true)
+        value = chosen ? `${leading}▏${chars.slice(caret).join('') || (!chars.length ? DEFAULT_PROJECT_NAME : '')}` : draft.projectName || DEFAULT_PROJECT_NAME
       }
-      if (controlLine < offset || controlLine >= offset + height)
-        return
-      let value: string
-      if (field.mark) {
+      else if (language) {
         value = `${field.mark} ${field.label}`
       }
-      else if (field.apply) {
+      else {
         value = `${draft.needsEslint ? '[x]' : '[ ]'} ESLint`
       }
-      else if (!draft.projectName) {
-        value = `${chosen ? '▏' : ''}${DEFAULT_PROJECT_NAME}`
-      }
-      else if (chosen) {
-        const chars = Array.from(draft.projectName)
-        value = `${clip(chars.slice(0, caret).join(''), controlWidth - 3, true)}▏${chars.slice(caret).join('')}`
-      }
-      else {
-        value = draft.projectName
-      }
-      const tone = chosen ? 'formFocus' : (i === 0 && !draft.projectName ? 'muted' : 'plain')
-      s.text(x + labelWidth, top + controlLine - offset, controlWidth, `${chosen ? '›' : ' '} ${value}`, tone, click)
+      const selected = field.mark === '●' || (i === 3 && draft.needsEslint)
+      s.text(left, top + row, w, `${chosen ? '›' : ' '} ${value}`, chosen ? 'active' : selected ? 'accent' : 'plain', click)
     })
   }
 

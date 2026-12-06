@@ -1,0 +1,52 @@
+{
+  "name": "unh-project",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "unh dev",
+    "build": "unh build",
+    "about": "unh info",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-5030420261029002",
+    "@dcloudio/uni-app-harmony": "3.0.0-5030420261029002",
+    "@dcloudio/uni-app-plus": "3.0.0-5030420261029002",
+    "@dcloudio/uni-components": "3.0.0-5030420261029002",
+    "@dcloudio/uni-h5": "3.0.0-5030420261029002",
+    "@dcloudio/uni-mp-alipay": "3.0.0-5030420261029002",
+    "@dcloudio/uni-mp-baidu": "3.0.0-5030420261029002",
+    "@dcloudio/uni-mp-harmony": "3.0.0-5030420261029002",
+    "@dcloudio/uni-mp-jd": "3.0.0-5030420261029002",
+    "@dcloudio/uni-mp-kuaishou": "3.0.0-5030420261029002",
+    "@dcloudio/uni-mp-lark": "3.0.0-5030420261029002",
+    "@dcloudio/uni-mp-qq": "3.0.0-5030420261029002",
+    "@dcloudio/uni-mp-toutiao": "3.0.0-5030420261029002",
+    "@dcloudio/uni-mp-weixin": "3.0.0-5030420261029002",
+    "@dcloudio/uni-mp-xhs": "3.0.0-5030420261029002",
+    "@dcloudio/uni-quickapp-webview": "3.0.0-5030420261029002",
+    "vue": "3.4.21",
+    "vue-i18n": "9.6.2",
+    "vue-router": "4.5.1"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "3.4.31",
+    "@dcloudio/uni-automator": "3.0.0-5030420261029002",
+    "@dcloudio/uni-cli-shared": "3.0.0-5030420261029002",
+    "@dcloudio/uni-stacktracey": "3.0.0-5030420261029002",
+    "@dcloudio/vite-plugin-uni": "3.0.0-5030420261029002",
+    "@mini-types/alipay": "^3.0.14",
+    "@uni-helper/eslint-config": "^0.8.0",
+    "@uni-helper/plugin-uni": "0.1.0",
+    "@uni-helper/unh": "^0.3.2",
+    "@uni-helper/uni-types": "^1.1.0",
+    "@vue/runtime-core": "3.4.21",
+    "eslint": "^10.16.0",
+    "miniprogram-api-typings": "^5.2.3",
+    "rollup": "4.14.3",
+    "sass": "1.64.2",
+    "vite": "5.2.8"
+  }
+}

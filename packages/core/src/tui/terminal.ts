@@ -141,7 +141,10 @@ export async function openTerminal<T>(setup: (finish: (result: T) => void) => Sc
         escapeTimer = setTimeout(() => {
           const rest = pending
           pending = ''
-          keyboard.write(rest)
+          if (rest === '\x1B')
+            onKey(rest, { name: 'escape' })
+          else
+            keyboard.write(rest)
         }, 70)
         return
       }
@@ -173,6 +176,7 @@ export async function openTerminal<T>(setup: (finish: (result: T) => void) => Sc
       keyboard.on('keypress', onKey)
       stdin.setRawMode(true)
       stdin.on('data', onData)
+      stdin.resume()
       stdin.once('end', cancel)
       for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.once(signal, cancel)
       stdout.on('resize', resize)

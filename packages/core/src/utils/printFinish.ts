@@ -1,5 +1,4 @@
-import type { Tone } from '../tui/render'
-import { relative, sep } from 'node:path'
+import { basename, relative, sep } from 'node:path'
 import process from 'node:process'
 import { getCommand } from './getCommand'
 
@@ -25,14 +24,6 @@ export async function printFinish(root: string, cwd: string, packageManager: str
     return
   }
 
-  const lines: { text: string, tone: Tone }[] = [
-    { text: ' create-uni  /  创建完成', tone: 'accent' },
-    { text: '─'.repeat(Math.min(stdout.columns || 80, 64)), tone: 'muted' },
-    { text: ` 项目目录    ${dir || '.'}`, tone: 'plain' },
-    { text: '', tone: 'plain' },
-    { text: ' 启动项目', tone: 'title' },
-    ...commands.map(text => ({ text: `   ${text}`, tone: 'plain' as const })),
-  ]
-  const { printTerminalLines } = await import('../tui/render')
-  printTerminalLines(lines)
+  const { printFinishCard } = await import('../tui/components/finishCard')
+  printFinishCard(dir || basename(root) || root, commands)
 }

@@ -11,19 +11,26 @@ export interface EditorProps {
 }
 
 export function drawOptions(s: Surface, { x, y, width, height }: Area, { fields, cursor, focused, edit }: EditorProps) {
-  const first = Math.max(0, cursor - height + 1)
-  fields.slice(first, first + height).forEach((field, row) => {
+  const stride = height >= fields.length * 2 - 1 ? 2 : 1
+  const visible = Math.ceil(height / stride)
+  const first = Math.max(0, cursor - visible + 1)
+  fields.slice(first, first + visible).forEach((field, row) => {
     const index = first + row
     const chosen = focused && index === cursor
-    s.text(x, y + row, width, `${chosen ? '›' : ' '} ${field.mark} ${field.label}`, chosen ? 'active' : 'plain', () => edit(index, field))
+    const selected = field.mark === '●' || field.mark === '[x]'
+    const click = () => edit(index, field)
+    const line = y + row * stride
+    s.text(x, line, width, `${chosen ? '›' : ' '} ${field.mark}  ${field.label}`, chosen ? 'active' : selected ? 'accent' : 'plain', click)
   })
 }
 
 export function drawFieldHint(s: Surface, x: number, y: number, width: number, short: boolean, hint: string, error: string) {
   const text = error || hint
-  const firstLine = clip(text, width)
-  const tone = error ? 'warning' : 'muted'
-  s.text(x, y, width, firstLine, tone)
-  if (!short)
-    s.text(x, y + 1, width, text.slice(firstLine.length), tone)
+  if (!text)
+    return
+  const firstLine = clip(text, width - 2)
+  s.text(x, y, 2, error ? '! ' : '│ ', error ? 'warning' : 'accent')
+  s.text(x + 2, y, width - 2, firstLine, error ? 'warning' : 'plain')
+  if (!short && firstLine.length < text.length)
+    s.text(x + 2, y + 1, width - 2, text.slice(firstLine.length), error ? 'warning' : 'plain')
 }

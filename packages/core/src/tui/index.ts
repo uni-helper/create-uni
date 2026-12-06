@@ -35,7 +35,7 @@ export function openConfigPanel(): Promise<Answers> {
     function tabs() {
       const items = sections()
       if (!layout.sidebar)
-        items.push({ id: 'preview', label: '创建预览', fields: [] })
+        items.push({ id: 'preview', label: '创建预览', title: '核对项目配置', fields: [] })
       return items
     }
 
@@ -94,7 +94,7 @@ export function openConfigPanel(): Promise<Answers> {
 
     function draw(s: Surface) {
       layout = panelLayout(s.cols, s.rows)
-      const { short, top, bottom, navWidth, fieldArea, hintY, sidebar } = layout
+      const { pad, short, top, navY, fieldArea, hintY, sidebar } = layout
       if (active === 'preview' && sidebar)
         select('basic', 'preview')
       if (!sidebar && focus === 'preview')
@@ -102,8 +102,8 @@ export function openConfigPanel(): Promise<Answers> {
 
       const items = tabs()
       const section = items.find(item => item.id === active)!
-      drawHeader(s, short, focus === 'create', create)
-      drawNavigation(s, navWidth, top, bottom, {
+      drawHeader(s, pad, short, focus === 'create', create)
+      drawNavigation(s, pad, navY, short, {
         items,
         section,
         focused: focus === 'nav',
@@ -113,11 +113,11 @@ export function openConfigPanel(): Promise<Answers> {
       })
 
       const { x, width } = fieldArea
-      if (navWidth) {
-        s.text(x, top, width, section.label, 'title')
-        if (section.selectedCount !== undefined)
-          s.text(x + width - 12, top, 12, `多选  ${section.selectedCount}/${section.fields.length}`, 'muted')
-      }
+      const number = String(items.indexOf(section) + 1).padStart(2, '0')
+      s.text(x, top, 4, ` ${number} `, 'button')
+      s.text(x + 5, top, width - 5, section.title, 'title')
+      if (section.selectedCount !== undefined && width >= 26)
+        s.text(x + width - 12, top, 12, `已选 ${section.selectedCount}/${section.fields.length}`, 'muted')
       if (active === 'preview') {
         previewPanel.draw(s, layout.previewTab)
       }
@@ -134,7 +134,7 @@ export function openConfigPanel(): Promise<Answers> {
           focus = 'preview'
         })
       }
-      drawFooter(s, { section, next: nextConfig(items), cursor, focus, advance })
+      drawFooter(s, pad, short, { section, next: nextConfig(items), cursor, focus, activate: () => key('', { name: 'return' }) })
       dialog?.draw(s)
     }
 
@@ -175,9 +175,9 @@ export function openConfigPanel(): Promise<Answers> {
       if (focus === 'nav') {
         if (key.name === 'up' || key.name === 'left')
           stepTab(-1)
-        if (key.name === 'down')
+        if (key.name === 'down' || key.name === 'right')
           stepTab(1)
-        if (key.name === 'return' || key.name === 'right')
+        if (key.name === 'return')
           focus = 'editor'
         return
       }
@@ -200,6 +200,8 @@ export function openConfigPanel(): Promise<Answers> {
         sections().find(section => section.id === active)?.toggleAll?.()
         return
       }
+      if (active === 'basic' && ((cursor === 1 && key.name === 'right') || (cursor === 2 && key.name === 'left')))
+        return move(key.name === 'right' ? 1 : -1)
       if (key.name === 'left')
         focus = 'nav'
       if (key.name === 'space') {
@@ -215,13 +217,13 @@ export function openConfigPanel(): Promise<Answers> {
         if (!dialog && focus === 'editor' && active === 'basic' && cursor === 0)
           basicForm.insert(text)
       },
-      wheel(x, _, delta) {
+      wheel(x, y, delta) {
         if (dialog)
           return
-        if (layout.sidebar && x >= layout.sidebar.x)
-          focus = 'preview'
-        else if (x < layout.navWidth)
+        if (y === layout.navY)
           focus = 'nav'
+        else if (layout.sidebar && x >= layout.sidebar.x)
+          focus = 'preview'
         else focus = 'editor'
         move(delta)
       },
