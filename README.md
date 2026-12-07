@@ -1,10 +1,5 @@
 <a href="https://github.com/uni-helper/create-uni"><img src="https://cdn.jsdelivr.net/gh/uni-helper/create-uni@main/blink.svg" alt="banner" width="100%"/></a>
 
-# create-uni
-
-<p align="center">
-  <img src="https://cdn.jsdelivr.net/gh/uni-helper/create-uni@main/logo.svg" alt="logo" width="256" height="256"/>
-</p>
 
 <p align="center">
   <a href="https://github.com/uni-helper/create-uni/blob/main/LICENSE"><img src="https://img.shields.io/github/license/uni-helper/create-uni?style=for-the-badge&labelColor=005947&color=eee" alt="License"></a>
@@ -27,7 +22,7 @@
 
 `create-uni` 是一个用于快速创建 uni-app 项目的轻量脚手架工具，可以直接拉起基于 `vite` 和 `vue3` 的项目，并提供一些模板供选择。
 
-<p align="center"><img src="https://cdn.jsdelivr.net/gh/uni-helper/create-uni@main/.github/image/demo.png"></p>
+![create-uni 实机预览：左侧 TUI 选中 Pinia 并显示项目配置，右侧 GUI 在插件选择步骤勾选了组件和页面插件。](./.github/image/demo.png)
 
 ## 🚤 快速开始
 
