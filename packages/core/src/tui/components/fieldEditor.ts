@@ -10,6 +10,10 @@ export interface EditorProps {
   edit: (index: number, field: Field) => void
 }
 
+export function selectionMark(field: Field) {
+  return field.selected ? '●' : '○'
+}
+
 export function drawOptions(s: Surface, { x, y, width, height }: Area, { fields, cursor, focused, edit }: EditorProps) {
   const stride = height >= fields.length * 2 - 1 ? 2 : 1
   const visible = Math.ceil(height / stride)
@@ -17,10 +21,26 @@ export function drawOptions(s: Surface, { x, y, width, height }: Area, { fields,
   fields.slice(first, first + visible).forEach((field, row) => {
     const index = first + row
     const chosen = focused && index === cursor
-    const selected = field.mark === '●' || field.mark === '[x]'
     const click = () => edit(index, field)
     const line = y + row * stride
-    s.text(x, line, width, `${chosen ? '›' : ' '} ${field.mark}  ${field.label}`, chosen ? 'active' : selected ? 'accent' : 'plain', click)
+    s.text(x, line, width, `${chosen ? '›' : ' '} ${selectionMark(field)}  ${field.label}`, chosen ? 'active' : field.selected ? 'accent' : 'plain', click)
+  })
+}
+
+export function drawEnvironment(s: Surface, { x, y, width, height }: Area, { fields, cursor, focused, edit }: EditorProps) {
+  const lintRow = height >= 6 ? 4 : 3
+  const rows = [1, 2, lintRow + 1]
+  const offset = Math.max(0, rows[cursor] - height + 1)
+  if (!offset)
+    s.text(x, y, width, '开发语言', 'title')
+  if (lintRow >= offset && lintRow < offset + height)
+    s.text(x, y + lintRow - offset, width, '代码检查', 'title')
+  fields.forEach((field, i) => {
+    const row = rows[i] - offset
+    if (row < 0 || row >= height)
+      return
+    const chosen = focused && i === cursor
+    s.text(x, y + row, width, `${chosen ? '›' : ' '} ${selectionMark(field)} ${field.label}`, chosen ? 'active' : field.selected ? 'accent' : 'plain', () => edit(i, field))
   })
 }
 

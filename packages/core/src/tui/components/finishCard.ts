@@ -1,27 +1,14 @@
 import type { Tone } from '../render'
 import process from 'node:process'
-import { funding, homepage } from '../../../package.json'
 import { clip, terminalText, textWidth } from '../render'
 
-const actions = {
-  github: { label: '★ GitHub', url: homepage.split('#')[0], tone: 'finishGithub' },
-  sponsor: { label: '♥ 赞助', url: funding, tone: 'finishSponsor' },
-} as const
-
-type Action = keyof typeof actions
 interface Span {
   text: string
   tone: Tone
-  action?: Action
 }
 
 function part(text: string, tone: Tone = 'finishPaper'): Span {
   return { text, tone }
-}
-
-function button(action: Action): Span {
-  const { label, tone } = actions[action]
-  return { text: `  ${label}  `, tone, action }
 }
 
 function commandSpans(command: string): Span[] {
@@ -48,8 +35,8 @@ function wrap(value: string, width: number) {
 }
 
 function card(project: string, commands: string[], width: number): Span[][] {
-  const github = button('github')
-  const sponsor = button('sponsor')
+  const github = part('  ★ GitHub  ', 'finishGithub')
+  const sponsor = part('  ♥ 赞助  ', 'finishSponsor')
   if (width < 18)
     return [[part('✓ 已创建', 'finishStatus')], [part(project, 'finishTitle')], [], ...commands.map(commandSpans), [], [github], [sponsor]]
 
@@ -79,7 +66,7 @@ function card(project: string, commands: string[], width: number): Span[][] {
 }
 
 export function printFinishCard(project: string, commands: string[]) {
-  const { stdout, env } = process
+  const { stdout } = process
   // 文件名中的控制字符按可见文本显示。
   const visible = (value: string) => value.replace(/\p{Cc}/gu, ch => `\\x${ch.charCodeAt(0).toString(16).padStart(2, '0')}`)
   project = visible(project)
@@ -93,8 +80,6 @@ export function printFinishCard(project: string, commands: string[]) {
   const rows = card(project, outside ? [] : commands, width)
   if (outside)
     rows.push([], [part('启动开发服务', 'title')], [], ...commands.map(commandSpans), [])
-  const output = rows.map(line => line.map(span =>
-    terminalText(span.text, span.tone, span.action && env.TERM !== 'dumb' ? actions[span.action].url : undefined),
-  ).join(''))
+  const output = rows.map(line => line.map(span => terminalText(span.text, span.tone)).join(''))
   stdout.write(`\n${output.join('\n')}\n\n`)
 }

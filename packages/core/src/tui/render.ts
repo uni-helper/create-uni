@@ -1,6 +1,7 @@
 import type { Cell, Style } from '@simon_he/vue-tui/core'
 import process from 'node:process'
 import { charCellWidth } from '@simon_he/vue-tui/core'
+import { funding, homepage, version } from '../../package.json'
 
 // 品牌色取自仓库的提示符标志。成对指定色带的前景和背景，正文沿用终端主题。
 const depth = process.stdout.getColorDepth?.() ?? 1
@@ -10,6 +11,9 @@ const paper = depth >= 8 ? '#e4f6e9' : 'white'
 const cardBackground = depth >= 8 ? '#e1dfef' : 'white'
 const codeBackground = depth >= 8 ? '#edecf5' : 'white'
 const ink = depth >= 8 ? '#22263a' : 'black'
+
+const github = homepage.split('#')[0]
+const sponsor = funding
 
 export const styles = {
   plain: {},
@@ -23,10 +27,13 @@ export const styles = {
   finishCode: { fg: depth >= 8 ? '#594486' : 'blue', bg: codeBackground },
   finishExecutable: { fg: depth >= 8 ? '#246653' : 'green', bg: codeBackground },
   finishPath: { fg: depth >= 8 ? '#884925' : 'red', bg: codeBackground },
-  finishGithub: { fg: 'white', bg: depth >= 8 ? '#393353' : 'blue', bold: true },
-  finishSponsor: { fg: depth >= 8 ? '#722d49' : 'black', bg: depth >= 8 ? '#f4dce5' : 'magentaBright', bold: true },
+  finishGithub: { href: github, fg: 'white', bg: depth >= 8 ? '#393353' : 'blue', bold: true },
+  finishSponsor: { href: sponsor, fg: depth >= 8 ? '#722d49' : 'black', bg: depth >= 8 ? '#f4dce5' : 'magentaBright', bold: true },
   active: { fg: paper, bg: pine, bold: true },
   brand: { fg: mint, bg: pine, bold: true },
+  headerVersion: { fg: depth >= 8 ? '#a7c7b7' : 'white', bg: pine, href: `${github}/tree/core-v${version}` },
+  headerGithub: { fg: paper, bg: pine, href: github },
+  headerSponsor: { fg: paper, bg: pine, href: sponsor },
   masthead: { fg: paper, bg: pine },
   button: { fg: pine, bg: mint, bold: true },
   warning: { fg: 'yellow', bold: true },
@@ -71,6 +78,17 @@ function sgr(style: Style) {
   return `\x1B[${codes.join(';')}m`
 }
 
+const supportsHyperlinks = process.env.TERM !== 'dumb'
+const closeLink = supportsHyperlinks ? '\x1B]8;;\x1B\\' : ''
+
+function openLink(style: Style) {
+  if (!supportsHyperlinks)
+    return ''
+  // 有些终端强制给 OSC 8 链接加虚线，但允许应用指定线条颜色。
+  const underline = style.bg && !process.env.NO_COLOR ? `;${colorCode(style.bg, 58)}` : ''
+  return `\x1B[24${underline}m\x1B]8;;${style.href}\x1B\\`
+}
+
 export function renderRow(cells: readonly Cell[], boundaries?: Set<number>, offset = 0) {
   let row = ''
   let lastStyle: Style | undefined
@@ -82,26 +100,26 @@ export function renderRow(cells: readonly Cell[], boundaries?: Set<number>, offs
     if (x > 0 && boundaries?.has(offset + x))
       row += `\x1B[${x + 1}G`
     if (cell.style !== lastStyle) {
+      if (lastStyle?.href)
+        row += closeLink
       row += sgr(cell.style)
+      if (cell.style.href)
+        row += openLink(cell.style)
       lastStyle = cell.style
     }
     row += cell.ch
   }
-  return row
+  return lastStyle?.href ? row + closeLink : row
 }
 
 export function textWidth(text: string) {
   return Array.from(text).reduce((total, ch) => total + charCellWidth(ch), 0)
 }
 
-export function terminalText(text: string, tone: Tone, url?: string) {
+export function terminalText(text: string, tone: Tone) {
   const style: Style = styles[tone]
-  if (!url)
-    return `${sgr(style)}${text}\x1B[0m`
-
-  // 有些终端强制给 OSC 8 链接加虚线，但允许应用指定线条颜色。
-  const underline = style.bg && !process.env.NO_COLOR ? `;${colorCode(style.bg, 58)}` : ''
-  return `${sgr(style)}\x1B[24${underline}m\x1B]8;;${url}\x1B\\${text}\x1B]8;;\x1B\\\x1B[0m`
+  const content = style.href ? openLink(style) + text + closeLink : text
+  return `${sgr(style)}${content}\x1B[0m`
 }
 
 export function centerLabel(text: string, width: number) {

@@ -1,6 +1,7 @@
 import type { Buffer } from 'node:buffer'
 import type { Key } from 'node:readline'
 import type { Surface } from './render'
+import { spawn } from 'node:child_process'
 import process from 'node:process'
 import { emitKeypressEvents } from 'node:readline'
 import { PassThrough } from 'node:stream'
@@ -11,7 +12,8 @@ import { Cancelled } from './onCancel'
 import { clip, renderRow, styles } from './render'
 
 export interface Screen {
-  draw: (s: Surface) => void
+  // 有动画时返回距下一帧的毫秒数。
+  draw: (s: Surface) => number | void
   key: (text: string, key: Key) => void
   wheel?: (x: number, y: number, delta: number) => void
   paste?: (text: string) => void
@@ -31,16 +33,37 @@ export async function openTerminal<T>(setup: (finish: (result: T) => void) => Sc
   let pending = ''
   let paste: string | undefined
   let escapeTimer: ReturnType<typeof setTimeout> | undefined
+  let frameTimer: ReturnType<typeof setTimeout> | undefined
   let screen: Screen
   let stopped = false
+  let linkError = ''
   let fail: (error: unknown) => void
 
+  function openUrl(url: string) {
+    const windows = process.platform === 'win32'
+    const command = windows ? 'rundll32.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open'
+    const args = windows ? ['url.dll,FileProtocolHandler', url] : [url]
+    const child = spawn(command, args, { stdio: 'ignore', windowsHide: true })
+    function showError() {
+      dispatch(() => {
+        linkError = `无法打开浏览器：${url}`
+      })
+    }
+    child.once('error', showError)
+    child.once('exit', (code) => {
+      if (code !== 0)
+        showError()
+    })
+    child.unref()
+  }
+
   function paint() {
+    clearTimeout(frameTimer)
     const { cols, rows } = term.size()
     const boundaries = new Set<number>()
     hits = []
     term.clear()
-    screen.draw({
+    const nextFrameMs = screen.draw({
       cols,
       rows,
       text(x, y, width, value, tone = 'plain', click) {
@@ -52,14 +75,24 @@ export async function openTerminal<T>(setup: (finish: (result: T) => void) => Sc
         const style = styles[tone]
         term.fill(x, y, width, 1, ' ', style)
         term.write(clip(value, width), { x, y, style })
-        if (click)
+        if (click) {
           hits.push({ x, y, width, click })
+        }
+        else if ('href' in style && style.href) {
+          const url = style.href
+          hits.push({ x, y, width, click: () => openUrl(url) })
+        }
       },
       overlay(x, y, w, h) {
         hits = []
         term.clear(x, y, w, h)
       },
     })
+    if (linkError) {
+      term.fill(0, rows - 1, cols, 1, ' ', styles.warning)
+      term.write(clip(linkError, cols), { x: 0, y: rows - 1, style: styles.warning })
+      hits = hits.filter(hit => hit.y !== rows - 1)
+    }
     term.commit()
     // 只发送改变的行，并跳过宽字符的续格，避免在中文后额外输出空格。
     let output = ''
@@ -72,13 +105,15 @@ export async function openTerminal<T>(setup: (finish: (result: T) => void) => Sc
     }
     if (output)
       stdout.write(output)
+    if (nextFrameMs !== undefined)
+      frameTimer = setTimeout(dispatch, nextFrameMs)
   }
 
-  function dispatch(action: () => void) {
+  function dispatch(action?: () => void) {
     if (stopped)
       return
     try {
-      action()
+      action?.()
       if (!stopped)
         paint()
     }
@@ -100,6 +135,7 @@ export async function openTerminal<T>(setup: (finish: (result: T) => void) => Sc
   const pasteStart = '\x1B[200~'
   const pasteEnd = '\x1B[201~'
   function onData(chunk: Buffer | string) {
+    linkError = ''
     clearTimeout(escapeTimer)
     pending += typeof chunk === 'string' ? chunk : decoder.write(chunk)
     while (pending && !stopped) {
@@ -185,6 +221,7 @@ export async function openTerminal<T>(setup: (finish: (result: T) => void) => Sc
     })
   }
   finally {
+    clearTimeout(frameTimer)
     clearTimeout(escapeTimer)
     keyboard.destroy()
     stdin.off('data', onData)
