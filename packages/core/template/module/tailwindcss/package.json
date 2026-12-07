@@ -1,6 +1,6 @@
 {
   "devDependencies": {
     "tailwindcss": "^4.3.5",
-    "weapp-tailwindcss": "^5.7.8"
+    "weapp-tailwindcss": "^5.8.0"
   }
 }

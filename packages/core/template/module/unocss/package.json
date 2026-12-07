@@ -2,7 +2,7 @@
   "devDependencies": {
     "@iconify-json/carbon": "^1.2.30",
     "@uni-helper/unocss-preset-uni": "^0.7.0",
-    "unocss": "~66.13.0",
-    "unocss-applet": "^0.16.2"
+    "unocss": "~66.13.1",
+    "unocss-applet": "^0.16.3"
   }
 }

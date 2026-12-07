@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "@wot-ui/ui": "^2.5.0"
+    "@wot-ui/ui": "^2.5.1"
   },
   "devDependencies": {
     "sass": "^1.108.2"

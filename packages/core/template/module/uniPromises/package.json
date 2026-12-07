@@ -1,5 +1,5 @@
 {
   "dependencies": {
-    "@uni-helper/uni-promises": "^0.5.3"
+    "@uni-helper/uni-promises": "^0.6.2"
   }
 }
