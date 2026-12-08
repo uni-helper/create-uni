@@ -29,6 +29,7 @@
   },
   "files": [
     "!template/**/node_modules/**",
+    "!template/**/pnpm-lock.yaml",
     "dist/outfile.cjs",
     "template"
   ],

@@ -82,3 +82,6 @@ dist
 
 # turborepo
 .turbo
+
+# template 下的锁文件不进仓库，也不进发布包
+template/**/pnpm-lock.yaml
