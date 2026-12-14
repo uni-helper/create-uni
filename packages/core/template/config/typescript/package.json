@@ -3,9 +3,9 @@
     "type-check": "vue-tsc --noEmit"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@vue/tsconfig": "^0.9.1",
     "typescript": "5.9.3",
-    "vue-tsc": "^3.4.0"
+    "vue-tsc": "^3.4.1"
   }
 }

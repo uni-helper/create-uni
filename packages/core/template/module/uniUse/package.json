@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "@uni-helper/uni-use": "^0.20.0",
+    "@uni-helper/uni-use": "^0.21.0",
     "@vueuse/core": "9.13.0"
   }
 }
