@@ -99,6 +99,9 @@ jobs:
 
       - name: 使用pnpm安装项目依赖
         working-directory: ../sample-project
+        env:
+          # 避免 Windows 下 npx 通过 cmd.exe 执行 pnpm 的 .cmd 脚本时解析错路径（npm/cli#10344）
+          npm_config_script_shell: ${{ runner.os == 'Windows' && 'pwsh' || '' }}
         run: pnpm install --no-frozen-lockfile
 
       - name: 打包H5项目
