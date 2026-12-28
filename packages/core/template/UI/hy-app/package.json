@@ -1,9 +1,9 @@
 {
   "dependencies": {
-    "@hy-app/ui": "^1.1.5",
+    "@hy-app/ui": "^1.1.6",
     "dayjs": "^1.11.23"
   },
   "devDependencies": {
-    "sass": "^1.108.2"
+    "sass": "^2.3.0"
   }
 }

@@ -4,6 +4,6 @@
   },
   "devDependencies": {
     "vitest": "4.1.10",
-    "vitest-environment-uniapp": "^0.0.5"
+    "vitest-environment-uniapp": "^0.1.0"
   }
 }

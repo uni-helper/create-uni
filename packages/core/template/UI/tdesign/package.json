@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "@tdesign/uniapp": "^1.0.0"
+    "@tdesign/uniapp": "^1.1.0"
   },
   "devDependencies": {
     "less": "^4.9.1"
