@@ -24,6 +24,6 @@
 - `packages/gui`：`command/actions/gui.ts` 把整个列表序列化成 JSON 传给 `@create-uni/gui` 的 WebView
 - `packages/mcp`：`schemas.ts` 用 `getConfigValuesAsEnum` 生成 Zod enum，把它暴露给 AI
 
-新增一条选项时，除了加数据，还要加对应的模板目录（`packages/core/template/plugin|module|UI/<value>`），并把它加进 `.github/workflows/core_test.yml` 的参数矩阵，否则不会被 CI 覆盖。
+新增一条选项时，除了加数据，还要加对应的模板目录（`packages/core/template/plugin|module|UI/<value>`）。`pnpm test:core` 会自动读取选项并验证生成结果。
 
 `description` 会带着 kolorist 颜色被 MCP 提示词使用；模板数据导出时会自动派生 `plainDescription`（`stripColors` 后的文本），TUI 和 GUI 使用这个字段，不在界面里解析 ANSI。`description` 与 `plainDescription` 都由同一处文案生成，改文案会同时影响两者。

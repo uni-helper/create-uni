@@ -12,7 +12,7 @@ pnpm build:core               # 根目录的等价写法
 pnpm play                     # node ./packages/core/dist/outfile.cjs
 ```
 
-本地验证改动：`pnpm build:core` 后 `node packages/core/dist/outfile.cjs /tmp/demo --ts -m pinia`，或 `pnpm dev:core` 开 watch 再另开一个终端跑 `pnpm play`。这个包没有单元测试，CI 靠参数矩阵真的生成项目再装依赖。
+本地验证改动可在根目录执行 `pnpm test:core`，用打包后的 CLI 离线验证模板生成和克隆。`pnpm test:core --build` 运行与日常 CI 相同的四个真实样例，`--full` 追加所有 UI 的 JS/TS 构建和远程模板。
 
 ## 主流程
 

@@ -1,201 +1,73 @@
 name: create-uni Test CI
 
 on:
-  push:
-    branches:
-      - main
-    tags-ignore:
-      - '**'
-    paths:
-      - 'packages/core/**'
-      - 'packages/config/**'
-      - 'packages/shared/**'
-      - .github/workflows/core_test.yml
-
   pull_request:
-    branches:
-      - main
+    branches: [main]
+  push:
+    branches: [main]
     paths:
       - 'packages/core/**'
       - 'packages/config/**'
       - 'packages/shared/**'
+      - 'packages/info/**'
+      - scripts/dev.cjs
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - tsconfig.json
       - .github/workflows/core_test.yml
+  schedule:
+    - cron: '17 3 * * 3'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 追加所有 UI 组合及真实远程模板构建
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
-    runs-on: ${{ matrix.os }}
-    env:
-      # 提高 npm 传输层重试次数，缓解 registry 连接空闲超时（EIDLETIMEOUT）；
-      # 对步骤内 action 自己调用的 npm 同样生效
-      npm_config_fetch_retries: '5'
-      npm_config_fetch_retry_mintimeout: '20000'
-      npm_config_fetch_retry_maxtimeout: '120000'
-
-    strategy:
-      matrix:
-        node: [24.x]
-        os: [windows-latest, macos-latest]
-      fail-fast: false
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install pnpm
-        id: pnpm_setup
-        uses: pnpm/action-setup@v6
-        continue-on-error: true
-
-      - name: 校验并重装 pnpm（自安装器失败时）
-        if: steps.pnpm_setup.outcome == 'failure'
-        shell: bash
-        run: |
-          # 网络抖动时 action 内部的 npm ci 可能漏装 @pnpm/exe 原生二进制，
-          # 留下无法执行的 pnpm，这里清掉后用 npm 重装并显式校验可执行
-          rm -rf "$HOME/setup-pnpm"
-          version=$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '').split('+')[0]")
-          for attempt in 1 2 3; do
-            npm uninstall -g pnpm >/dev/null 2>&1 || true
-            if npm i -g "pnpm@$version" && pnpm --version; then
-              exit 0
-            fi
-            echo "第 ${attempt} 次安装 pnpm 失败，30 秒后重试……"
-            sleep 30
-          done
-          exit 1
-
-      - name: Set node ${{ matrix.node }}
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ matrix.node }}
-          cache: pnpm
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Build
-        run: pnpm build:core
-
-      - name: 检查 create-uni 发布包体积
-        working-directory: packages/core
-        run: |
-          pnpm pack --out create-uni.tgz
-          node -e "const size = require('node:fs').statSync('create-uni.tgz').size; console.log(size + ' bytes (预算 80 KiB)'); if (size > 80 * 1024) process.exit(1)"
-
-      - uses: actions/cache/save@v6
-        id: cache
-        with:
-          path: packages/core/dist/outfile.cjs
-          key: ${{ github.sha }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ matrix.os }}-${{
-            matrix.node }}
-
   test:
-    needs: build
+    name: Core (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.full) && 90 || 25 }}
     strategy:
       fail-fast: false
       matrix:
-        flag-for-ts: ['', --ts]
-        flag-for-eslint: [-e]
-        flag-for-css: [--css tailwindcss, --css unocss, '']
-        flag-for-plugin:
-          - -p import -p pages -p layouts -p manifest -p filePlatform -p root -p autoImport
-            -p componentPlaceholder -m pinia -m uniNetwork -m uniUse
-            -m uniPromises -m uniEcharts -m zPaging -m uniHighlight -m vitest
+        os: [macos-latest, windows-latest]
 
-        flag-for-ui: ['', -u uni, -u ano, -u wot, -u nut, -u uv, -u tdesign, -u wot2, -u hy-app]
-
-        node: [24.x]
-        os: [windows-latest, macos-latest]
-
-    runs-on: ${{ matrix.os }}
     env:
-      FEATURE_FLAGS: ${{ matrix.flag-for-ts }} ${{ matrix.flag-for-eslint }} ${{
-        matrix.flag-for-plugin }} ${{ matrix.flag-for-ui }}
-      # 提高 npm 传输层重试次数，缓解 registry 连接空闲超时（EIDLETIMEOUT）；
-      # 对步骤内 action 自己调用的 npm / pnpm 同样生效
-      npm_config_fetch_retries: '5'
-      npm_config_fetch_retry_mintimeout: '20000'
-      npm_config_fetch_retry_maxtimeout: '120000'
+      # 只重试网络请求，依赖冲突直接报错。
+      npm_config_fetch_retries: '3'
+      npm_config_fetch_retry_mintimeout: '3000'
+      npm_config_fetch_retry_maxtimeout: '20000'
+
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        id: pnpm_setup
-        continue-on-error: true
-
-      - name: 校验并重装 pnpm（自安装器失败时）
-        if: steps.pnpm_setup.outcome == 'failure'
-        shell: bash
-        run: |
-          # 网络抖动时 action 内部的 npm ci 可能漏装 @pnpm/exe 原生二进制，
-          # 留下无法执行的 pnpm，这里清掉后用 npm 重装并显式校验可执行
-          rm -rf "$HOME/setup-pnpm"
-          version=$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '').split('+')[0]")
-          for attempt in 1 2 3; do
-            npm uninstall -g pnpm >/dev/null 2>&1 || true
-            if npm i -g "pnpm@$version" && pnpm --version; then
-              exit 0
-            fi
-            echo "第 ${attempt} 次安装 pnpm 失败，30 秒后重试……"
-            sleep 30
-          done
-          exit 1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node }}
-          cache: pnpm
-      - uses: actions/cache/restore@v6
-        id: cache-restore
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: packages/core/template/**/package.json
+
+      - uses: pnpm/action-setup@v6
         with:
-          path: packages/core/dist/outfile.cjs
-          key: ${{ github.sha }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ matrix.os }}-${{
-            matrix.node }}
-      - name: 当没有缓存时，执行构建
-        if: steps.cache-restore.outputs.cache-hit != 'true'
-        run: pnpm install && pnpm build:core
+          cache: true
+          cache_dependency_path: |
+            pnpm-lock.yaml
+            packages/core/template/**/package.json
 
-      - if: ${{ (contains(env.FEATURE_FLAGS, '-')) }}
-        name: 创建多参数项目
-        working-directory: ../
-        run: node ./create-uni/packages/core/dist/outfile.cjs sample-project ${{
-          env.FEATURE_FLAGS }}
+      - name: 安装工作区依赖
+        run: pnpm install --frozen-lockfile
 
-      - if: ${{ !(contains(env.FEATURE_FLAGS, '-')) }}
-        name: 创建基础项目
-        working-directory: ../
-        run: node ./create-uni/packages/core/dist/outfile.cjs sample-project
-
-      - name: 使用npm安装项目依赖
-        working-directory: ../sample-project
-        shell: bash
-        run: |
-          for attempt in 1 2 3; do
-            if npm install --no-frozen-lockfile; then
-              exit 0
-            fi
-            echo "npm install 第 ${attempt} 次失败，30 秒后重试……"
-            sleep 30
-          done
-          exit 1
-
-      - name: 移除node_modules
-        working-directory: ../sample-project
-        run: npx rimraf node_modules
-
-      - name: 使用pnpm安装项目依赖
-        working-directory: ../sample-project
-        run: pnpm install --no-frozen-lockfile
-
-      - name: 打包H5项目
-        working-directory: ../sample-project
-        run: pnpm build
-
-      - name: dev小程序项目
-        working-directory: ../sample-project
-        run: node ./../create-uni/scripts/dev.cjs
-
-      - name: 打包小程序项目
-        working-directory: ../sample-project
-        run: pnpm build mp-weixin
-      # - name: 输出环境信息
-      #   working-directory: ../sample-project
-      #   run: node ./../create-uni/packages/core/dist/outfile.cjs --info all
+      - name: 检查发布包、模板生成、环境检测、H5 和微信小程序
+        run: pnpm test:core ${{ (github.event_name == 'schedule' || inputs.full) && '--full' || '--build' }}

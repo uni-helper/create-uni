@@ -38,6 +38,7 @@
     "play": "node ./packages/core/dist/outfile.cjs",
     "dev": "turbo run dev",
     "build": "turbo build",
+    "test:core": "pnpm build:core && node packages/core/test/index.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit && pnpm -C packages/gui typecheck",

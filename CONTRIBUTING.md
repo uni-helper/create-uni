@@ -68,23 +68,26 @@ pnpm play         # node ./packages/core/dist/outfile.cjs，用刚构建的产�
 pnpm lint         # eslint .（根配置 @uni-helper/eslint-config）
 pnpm lint:fix     # eslint . --fix
 pnpm typecheck    # 检查工作区的 TypeScript 源码和 GUI 的 Vue 组件
+pnpm test:core         # 构建并打包 CLI，离线检查项目生成和模板克隆
+pnpm test:core --build # 加跑日常 CI 的四个真实样例
+pnpm test:core --full  # 加跑全插件下的各 UI 组合和远程 vitesse 模板
 pnpm -C packages/mcp test # vitest，packages/mcp 的单元测试（含 inline snapshot）
 ```
 
 根 `pnpm typecheck` 先用 `tsc --noEmit` 检查工作区的 Node 包，再调用 GUI 包的类型检查命令，由 `vue-tsc` 检查 Vue 组件。
 
-`packages/core` 和 `packages/info` 没有单元测试，正确性靠真的生成一个项目来验证，CI 也是这么做的：
+Core 测试从 `pnpm pack` 生成的发布包运行 CLI，检查 80 KiB 体积预算，在系统临时目录生成项目并自动清理。离线检查覆盖 JS/TS、所有 CSS 和 UI 选项、基础与全插件配置、旧参数 `-m unocss`。远程模板逻辑通过本地 Git 仓库验证镜像回退、项目改名和清理 `.git`。
 
-- `core_test.yml`：构建 `packages/core`，然后用参数矩阵跑 `node packages/core/dist/outfile.cjs sample-project <flags>`，接着在生成出来的项目里分别用 npm 和 pnpm 安装依赖。矩阵覆盖 `--ts`、`-e`、三种 CSS 取值、全部插件和模块、以及全部 UI 库。
-- `core_test_template.yml`：用 `-t vitesse` 生成模板项目，再打 H5 和小程序包。
-- `info_test.yml`：构建 `packages/info` 后执行 `node packages/info/dist/outfile.cjs all`。
+日常 CI 会依次在以下样例里安装依赖，构建 H5 和微信小程序并检查实际产物。
 
-本地等价做法：
+| 样例 | 安装方式 | 额外检查 |
+| --- | --- | --- |
+| JS 基础项目 | npm | 构建并运行 `@create-uni/info`，检查报告中的 uni-app 版本 |
+| TS、ESLint、全插件、全模块、Tailwind CSS | pnpm | npm 依赖解析和微信小程序 dev 首次编译 |
+| TS、Ano UI、UnoCSS | pnpm | 验证 UnoCSS 集成 |
+| JS、uView Pro | pnpm | 验证自动引入组件 |
 
-```shell
-pnpm build:core
-cd /tmp && node ~/path/to/create-uni/packages/core/dist/outfile.cjs demo --ts -m pinia -u ano -c unocss -e
-```
+每周三及手动选择 `full` 时，同一工作流还会用全插件配置分别构建各 UI 的 JS 和 TS 项目，并从上游克隆 `vitesse` 构建。日常流程不依赖远程模板仓库的可用性。
 
 `packages/mcp` 的测试比对 inline snapshot。选项文案在 `packages/config/src/*.data.ts` 里，改了文案就要同步快照：先跑测试看差异，确认新输出正确后运行 `pnpm -C packages/mcp test -- -u`。
 
@@ -127,8 +130,8 @@ ci: 将 node 版本更新至 24.x
 
 - 说明改了什么、为什么改，涉及交互或参数设计时先开 issue 讨论方案。
 - 本地至少跑通 `pnpm lint`。改动 `packages/core` 时，按上文手动生成一次项目。
-- CI 会在 Windows 和 macOS 两个平台、Node 24 上跑，`core_test.yml` 的矩阵较宽，跑得慢是正常的。
-- 新增的 UI 库、模块要同时加进 CI 矩阵（`core_test.yml` 的 `flag-for-ui`、`flag-for-plugin`），否则后续版本不会被自动验证。
+- 面向 `main` 的 PR 在 `core_test.yml` 中使用两个 Node 24 任务，`Core (macos-latest)` 和 `Core (windows-latest)` 各占一个 Runner。两个任务均须成功，单个平台失败不会取消另一个平台。同一 PR 有新提交时取消旧运行。
+- 新增 UI 库、插件和模块后，测试会从 `packages/config/src` 自动读取选项。需要特别验证的集成场景可以加到 `packages/core/test/index.mjs`。
 
 ## 发布
 

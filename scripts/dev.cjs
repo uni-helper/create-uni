@@ -32,7 +32,9 @@ const FATAL_PATTERNS = [
 
 const isWindows = process.platform === 'win32'
 
-const workingDirectory = path.join(__dirname, '../../sample-project')
+const workingDirectory = process.argv[2]
+  ? path.resolve(process.argv[2])
+  : path.join(__dirname, '../../sample-project')
 const expectedFile = path.join(workingDirectory, 'dist/dev/mp-weixin/app.js')
 
 log('脚本启动')
@@ -42,10 +44,13 @@ log('expectedFile:', expectedFile)
 log('超时时间(ms):', TIMEOUT_MS, '轮询间隔(ms):', POLL_INTERVAL_MS, '最大重试次数:', MAX_RETRIES)
 
 // 检查工作目录是否存在
-if (!fs.existsSync(workingDirectory)) {
+if (!fs.statSync(workingDirectory, { throwIfNoEntry: false })?.isDirectory()) {
   logError('工作目录不存在，请检查路径:', workingDirectory)
   process.exit(1)
 }
+
+// 重跑样例时只接受本次构建写入的产物，保留原有文件。
+const previousMtime = fs.statSync(expectedFile, { throwIfNoEntry: false })?.mtimeMs
 
 // ---- 子进程管理 ----
 let childExited = false
@@ -138,17 +143,6 @@ devProcess.stderr.on('data', (data) => {
   }
 })
 
-// 检查文件是否存在
-function checkFileExists(filePath) {
-  return new Promise((resolve) => {
-    fs.access(filePath, fs.constants.F_OK, (error) => {
-      const exists = !error
-      log(`检查文件是否存在: ${filePath} -> ${exists}${error ? ` (${error.code})` : ''}`)
-      resolve(exists)
-    })
-  })
-}
-
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms))
 }
@@ -159,14 +153,16 @@ async function waitForFile(filePath) {
   const startedAt = Date.now()
 
   for (let retry = 0; retry <= MAX_RETRIES; retry += 1) {
-    if (await checkFileExists(filePath)) {
-      log('目标文件已出现，等待结束:', filePath)
-      return
-    }
-
-    // 文件还没出现，先判断是否已经确定失败
     if (fatalError) {
       throw new Error(`dev 构建出现致命错误，不再继续等待:\n${fatalError}`)
+    }
+    if (childExited && childExitInfo.code !== 0) {
+      throw new Error(`dev 子进程异常退出 (code=${childExitInfo.code}, signal=${childExitInfo.signal})`)
+    }
+    const output = fs.statSync(filePath, { throwIfNoEntry: false })
+    if (output?.isFile() && output.size > 0 && output.mtimeMs !== previousMtime) {
+      log('已生成新的目标文件，等待结束:', filePath)
+      return
     }
     if (childExited) {
       throw new Error(
@@ -183,7 +179,7 @@ async function waitForFile(filePath) {
     }
 
     if (retry < 3 || retry % LOG_EVERY === 0) {
-      log(`第 ${retry + 1} 次重试，文件仍未出现，${POLL_INTERVAL_MS / 1000} 秒后再检查...`)
+      log(`第 ${retry + 1} 次重试，文件尚未更新，${POLL_INTERVAL_MS / 1000} 秒后再检查...`)
     }
     await sleep(POLL_INTERVAL_MS)
   }

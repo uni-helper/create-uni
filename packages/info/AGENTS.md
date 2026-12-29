@@ -11,7 +11,7 @@ pnpm build:info                  # 根目录的等价写法
 node packages/info/dist/outfile.cjs   # 在目标 uni-app 项目根目录下执行
 ```
 
-没有单元测试，CI 只做「构建 + 执行一次」冒烟（`.github/workflows/info_test.yml`，命令是 `node ./packages/info/dist/outfile.cjs all`；实际入口不解析 argv，多传的参数会被忽略）。
+CI 通过 `.github/workflows/core_test.yml` 的 `pnpm test:core --build` 构建本包，在安装过依赖的 JS 基础样例里执行一次，检查报告中有 uni-app 版本。
 
 ## 结构
 
