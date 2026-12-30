@@ -9,8 +9,7 @@ const actions = {
     process.exit(0)
   },
   info: () => {
-    actionInfoCLI()
-    process.exit(0)
+    process.exit(actionInfoCLI())
   },
   gui: () => {
     return actionGuiCLI()

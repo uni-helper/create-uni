@@ -14,10 +14,12 @@ export function actionInfoCLI() {
   // #endif
 
   const [command, ..._args] = fullCustomCommand.split(' ')
-  const { error } = sync(command, [..._args], {
+  const { error, status } = sync(command, [..._args], {
     stdio: 'inherit',
   })
 
   if (error)
     throw new Error(`Error executing command: ${error.message}`)
+
+  return status ?? 1
 }

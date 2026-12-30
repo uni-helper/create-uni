@@ -44,7 +44,11 @@ export function createWebview(): void {
 
   applyWindowIcon(app, win)
 
-  app.on('application-close-requested', () => app.exit())
+  let cleanupResize: (() => void) | undefined
+  app.on('application-close-requested', () => {
+    cleanupResize?.()
+    app.exit()
+  })
 
   if (!data) {
     showFallback(win, cwd, error ?? '配置数据无效。', '请通过 <code>create-uni --gui</code> 启动这个窗口。')
@@ -67,7 +71,7 @@ export function createWebview(): void {
     return
   }
 
-  bindIpc(win.createWebview({ html, preload, enableDevtools: isDev, transparent: IS_MACOS }), win, cwd)
+  cleanupResize = bindIpc(win.createWebview({ html, preload, enableDevtools: isDev, transparent: IS_MACOS }), win, cwd)
   app.run()
 }
 
@@ -97,8 +101,8 @@ function applyWindowIcon(app: Application, win: BrowserWindow): void {
   catch {}
 }
 
-function bindIpc(webview: Webview, win: BrowserWindow, cwd: string): void {
-  bindProportionalResize(webview, win)
+function bindIpc(webview: Webview, win: BrowserWindow, cwd: string): () => void {
+  const cleanupResize = bindProportionalResize(webview, win)
 
   webview.onIpcMessage((message: IpcMessage) => {
     const raw = message.body.toString()
@@ -129,13 +133,17 @@ function bindIpc(webview: Webview, win: BrowserWindow, cwd: string): void {
         openBrowser(payload)
         break
       case 'install':
+        cleanupResize()
         process.stdout.write(`${payload}\n`, () => win.close())
         break
       case 'close':
+        cleanupResize()
         win.close()
         break
     }
   })
+
+  return cleanupResize
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -159,7 +167,7 @@ function maxWindowWidth(win: BrowserWindow): number {
 
 // Tao 没有原生宽高比约束：监听 resize，把尺寸校正回固定比例，
 // 同时按窗口宽度同步 webview 缩放，让界面内容跟着窗口等比放大/缩小
-function bindProportionalResize(webview: Webview, win: BrowserWindow): void {
+function bindProportionalResize(webview: Webview, win: BrowserWindow): () => void {
   const maxWidth = maxWindowWidth(win)
   const initial = win.getInnerSize()
   const initialScale = win.scaleFactor() || 1
@@ -205,11 +213,19 @@ function bindProportionalResize(webview: Webview, win: BrowserWindow): void {
     clearTimeout(idleTimer)
     idleTimer = setTimeout(() => {
       master = null
-      const size = win.getInnerSize()
-      const scale = win.scaleFactor() || 1
-      base = { width: size.width / scale, height: size.height / scale }
+      try {
+        const size = win.getInnerSize()
+        const scale = win.scaleFactor() || 1
+        base = { width: size.width / scale, height: size.height / scale }
+      }
+      catch {}
     }, 200)
   })
+
+  return () => {
+    clearTimeout(idleTimer)
+    idleTimer = undefined
+  }
 }
 
 function readInput(): GuiInput {

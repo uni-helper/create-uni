@@ -19,7 +19,7 @@ function toggle(value: string | null) {
 </script>
 
 <template>
-  <div class="max-h-60 space-y-2">
+  <div class="max-h-60 overflow-y-auto space-y-2">
     <div
       v-for="(item, index) in options"
       :key="item.value ?? `none-${index}`"

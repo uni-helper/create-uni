@@ -9,13 +9,25 @@ async function removeGitFolder(localPath: string): Promise<void> {
   await fs.rm(gitFolderPath, { recursive: true, force: true })
 }
 
-async function cloneRepo(gitUrls: string[], localPath: string): Promise<void> {
-  let lastError = null
+async function clearDirectoryContents(localPath: string): Promise<void> {
+  try {
+    const entries = await fs.readdir(localPath)
+    await Promise.all(entries.map(entry => fs.rm(join(localPath, entry), { recursive: true, force: true })))
+  }
+  catch {
+    // 目录不存在或已清空时忽略
+  }
+}
 
-  for (const gitUrl of gitUrls) {
+async function cloneRepo(gitUrls: string[], localPath: string): Promise<void> {
+  let lastError: unknown = null
+
+  for (let i = 0; i < gitUrls.length; i++) {
+    const gitUrl = gitUrls[i]
+    const timeout = i < gitUrls.length - 1 ? 30_000 : 120_000
     try {
       await new Promise<void>((resolve, reject) => {
-        execFile('git', ['clone', ...gitUrl.split(' '), localPath], async (error) => {
+        execFile('git', ['clone', '--depth', '1', ...gitUrl.split(' '), localPath], { timeout }, async (error) => {
           if (error) {
             reject(error)
             return
@@ -34,13 +46,12 @@ async function cloneRepo(gitUrls: string[], localPath: string): Promise<void> {
     }
     catch (error) {
       lastError = error
+      await clearDirectoryContents(localPath)
     }
   }
 
-  if (lastError) {
-    // @ts-expect-error 类型断言
-    throw new Error(lastError)
-  }
+  if (lastError)
+    throw lastError instanceof Error ? lastError : new Error(String(lastError))
 }
 
 function getRepoUrlList(url: UnCustomTempValue['url']) {

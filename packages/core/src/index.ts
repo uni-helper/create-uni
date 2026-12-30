@@ -9,6 +9,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
@@ -37,6 +38,19 @@ import {
   validateUIName,
 } from './utils/validateArgv'
 
+function parseBoolFlag(value: unknown): boolean {
+  if (typeof value === 'boolean')
+    return value
+  if (typeof value === 'string')
+    return value.toLowerCase() !== 'false' && value !== '0' && value !== ''
+  return Boolean(value)
+}
+
+function assertNotFile(target: string) {
+  if (existsSync(target) && !statSync(target).isDirectory())
+    throw new Error(`目标路径「${target}」已存在且不是目录，请更换项目名称。`)
+}
+
 async function init() {
   const argv = minimist(process.argv.slice(2), {
     alias: {
@@ -52,49 +66,29 @@ async function init() {
       gui: ['gui', 'g'],
       force: ['force', 'f'],
     },
-    string: ['_'],
+    boolean: ['needsTypeScript', 'needsEslint', 'help', 'info', 'gui', 'force'],
+    string: ['_', 'templateType', 'UIName', 'cssType', 'pluginList', 'moduleList'],
   })
 
   let result: Answers
 
   const guiData = commandAction(argv)
 
-  const projectName = argv._[0] || guiData?.projectName
-
-  if (!projectName) {
-    const { openConfigPanel } = await import('./tui')
-    result = await openConfigPanel()
-  }
-  else if (argv._[0]) {
-    const templateType = validateTemplateType(argv.templateType)
-    const UIName = validateUIName(argv.UIName)
-    const cssType = validateCssType(argv.cssType)
-    const pluginList = validatePlugins(argv.pluginList)
-    const moduleList = validateModules(argv.moduleList)
-
-    const shouldOverwrite = argv.force ? true : await askForceOverwrite(projectName, templateType)
-
-    result = {
-      projectName,
-      shouldOverwrite,
-      templateType,
-      needsTypeScript: argv['needsTypeScript'!],
-      pluginList,
-      moduleList,
-      UIName,
-      cssType,
-      needsEslint: argv['needsEslint'!],
-    }
-  }
-  else {
+  if (guiData) {
+    const guiProjectName = guiData.projectName || argv._[0] || 'uni-app'
     const templateType = validateTemplateType(guiData.useTemplate)
     const UIName = validateUIName(guiData.requireUI)
     const cssType = validateCssType(guiData.requireCss)
     const pluginList = validatePlugins(guiData.requiredPlugins)
     const moduleList = validateModules(guiData.requiredModules)
+
+    const targetRoot = resolve(guiData.installationPath ?? process.cwd(), guiProjectName)
+    assertNotFile(targetRoot)
+    const shouldOverwrite = parseBoolFlag(argv.force) ? true : await askForceOverwrite(targetRoot, templateType)
+
     result = {
-      projectName: guiData.projectName,
-      shouldOverwrite: true,
+      projectName: guiProjectName,
+      shouldOverwrite,
       templateType,
       needsTypeScript: guiData.requireTypeScript,
       pluginList,
@@ -104,10 +98,40 @@ async function init() {
       needsEslint: guiData.requireESLint,
     }
   }
+  else if (argv._[0]) {
+    const projectName = argv._[0]
+    const templateType = validateTemplateType(argv.templateType)
+    const UIName = validateUIName(argv.UIName)
+    const cssType = validateCssType(argv.cssType)
+    const pluginList = validatePlugins(argv.pluginList)
+    const moduleList = validateModules(argv.moduleList)
+
+    const targetRoot = resolve(process.cwd(), projectName)
+    assertNotFile(targetRoot)
+    const shouldOverwrite = parseBoolFlag(argv.force) ? true : await askForceOverwrite(targetRoot, templateType)
+
+    result = {
+      projectName,
+      shouldOverwrite,
+      templateType,
+      needsTypeScript: parseBoolFlag(argv.needsTypeScript),
+      pluginList,
+      moduleList,
+      UIName,
+      cssType,
+      needsEslint: parseBoolFlag(argv.needsEslint),
+    }
+  }
+  else {
+    const { openConfigPanel } = await import('./tui')
+    result = await openConfigPanel()
+  }
 
   const cwd = process.cwd()
   const root = resolve(guiData?.installationPath ?? cwd, result.projectName)
   const packageManager = getPkgManager()
+
+  assertNotFile(root)
 
   function emptyDir(dir: string) {
     if (!existsSync(dir))

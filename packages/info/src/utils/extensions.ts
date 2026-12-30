@@ -24,11 +24,16 @@ export function getVolarExtensions(extensions: string[]) {
   return extensions.filter(item => item.toLocaleLowerCase().includes('vue.volar'))
 }
 
+const extensionRepoMap: Record<string, string> = {
+  'mrmaoddxxaa.create-uniapp-view': 'uni-create-view',
+}
+
 export function paserExtensionList(list: string[]) {
   return list.map((item) => {
     const [name_, version] = item.split('@')
     const [_, name] = name_.split('.')
-    const bugs = `https://github.com/uni-helper/${name}/issues`
+    const repo = extensionRepoMap[name_.toLocaleLowerCase()] ?? name
+    const bugs = `https://github.com/uni-helper/${repo}/issues`
     return { name, version, bugs }
   })
 }

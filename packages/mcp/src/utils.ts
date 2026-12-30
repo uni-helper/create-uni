@@ -68,7 +68,7 @@ export function templatePromptBuilder(
 ): string {
   const flattened = flattenTemplateList(templates)
   const descriptions = flattened.map((template) => {
-    return `- ${template.value}: ${template.description || '暂无描述'}`
+    return `- ${template.value}: ${template.plainDescription || template.description || '暂无描述'}`
   })
 
   return `${prefix}: \n${descriptions.join('\n')}`

@@ -29,6 +29,14 @@ export function createBasicForm(draft: { projectName: string }, clearError: () =
   function nameKey(text: string, key: Key) {
     const chars = Array.from(draft.projectName)
     switch (key.name) {
+      case 'left':
+        caret = Math.max(0, caret - 1)
+        resetCaretBlink()
+        return
+      case 'right':
+        caret = Math.min(chars.length, caret + 1)
+        resetCaretBlink()
+        return
       case 'home':
         caret = 0
         break

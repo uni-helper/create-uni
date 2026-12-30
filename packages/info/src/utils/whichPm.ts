@@ -10,13 +10,13 @@ export async function whichPm() {
   const pkgPath = process.cwd()
   const modulesPath = join(pkgPath, 'node_modules')
 
-  if (await pathExists(join(modulesPath, '.yarn-integrity')))
+  if (await pathExists(join(modulesPath, '.yarn-integrity')) || await pathExists(join(pkgPath, 'yarn.lock')))
     return 'yarn'
 
   if (await pathExists(join(modulesPath, '.modules.yaml')))
     return 'pnpm'
 
-  if (await pathExists(join(pkgPath, 'bun.lockb')))
+  if (await pathExists(join(pkgPath, 'bun.lockb')) || await pathExists(join(pkgPath, 'bun.lock')))
     return 'bun'
 
   return (await pathExists(modulesPath)) ? 'npm' : undefined

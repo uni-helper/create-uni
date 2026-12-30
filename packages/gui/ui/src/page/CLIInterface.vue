@@ -90,6 +90,8 @@ function toggleListItem(field: 'requiredPlugins' | 'requiredModules', value: str
 
 function setUI(value: string | null) {
   formData.requireUI = value
+  if (value === 'ano')
+    formData.requireCss = 'unocss'
 }
 
 function next() {
@@ -193,15 +195,20 @@ onUnmounted(() => window.removeEventListener('pathEvent', onPathEvent))
 
         <div v-else-if="currentStep === 'css'" class="space-y-2">
           <StepLabel :step="currentStepInfo" />
+          <p v-if="formData.requireUI === 'ano'" class="text-xs text-zinc-500 dark:text-zinc-400">
+            使用 ano-ui 时必须启用 UnoCSS
+          </p>
           <label
             v-for="(item, index) in cssOptions"
             :key="item.value ?? `none-${index}`"
-            class="flex cursor-pointer items-center space-x-2"
+            class="flex items-center space-x-2"
+            :class="formData.requireUI === 'ano' && item.value !== 'unocss' ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'"
           >
             <input
               type="radio"
               name="css"
               class="radio"
+              :disabled="formData.requireUI === 'ano' && item.value !== 'unocss'"
               :checked="(formData.requireCss ?? 'none') === (item.value ?? 'none')"
               @change="formData.requireCss = item.value"
             >

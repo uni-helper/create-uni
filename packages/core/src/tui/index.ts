@@ -225,8 +225,11 @@ export function openConfigPanel(): Promise<Answers> {
         focus = 'nav'
         return
       }
-      if (key.name === 'left' || key.name === 'right')
+      if (key.name === 'left' || key.name === 'right') {
+        if (focus === 'editor' && active === 'basic' && cursor === 0)
+          return basicForm.nameKey(text, key)
         return stepTab(key.name === 'left' ? -1 : 1)
+      }
       if (key.name === 'up' || key.name === 'down') {
         if (focus === 'nav' || focus === 'create') {
           focus = 'editor'

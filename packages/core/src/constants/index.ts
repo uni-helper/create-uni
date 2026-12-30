@@ -9,7 +9,7 @@ export const helpMessage = `\
   --ts            使用TypeScript
   -p              使用特定插件
   -m              使用特定模块
-  -ui             使用特定UI库
+  -u,   --ui      使用特定UI库
   -c,   --css     使用特定原子化CSS(unocss、tailwindcss)
   -e              使用eslint
   -f,   --force   覆盖目标目录
