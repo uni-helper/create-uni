@@ -30,3 +30,12 @@ jobs:
 
       - name: ESLint
         run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: MCP Unit Tests
+        run: pnpm -C packages/mcp exec vitest run
+
+      - name: Build
+        run: pnpm build

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import spawn from 'cross-spawn'
 import uiOptions from '../../config/src/ui.data.ts'
+import { testCli } from './cli.mjs'
 import { testClone } from './clone.mjs'
 import { fullArgs, testRender } from './render.mjs'
 
@@ -33,6 +34,7 @@ function checkPackage() {
   assert.ok(size <= 80 * 1024, `create-uni 发布包大小 ${size} 字节，超出 80 KiB 预算`)
   execFileSync('tar', ['-xzf', 'create-uni.tgz'], { cwd })
   testRender(cli, cwd)
+  testCli(cli, cwd)
   testClone(cli, cwd)
 }
 
