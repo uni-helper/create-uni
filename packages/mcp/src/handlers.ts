@@ -8,7 +8,7 @@ import { flattenTemplateList } from './utils.js'
 /**
  * 构建命令行参数
  */
-function buildCommandArgs(options: Partial<CreateCustomOptions> & { name: string, templateType?: string }): string[] {
+export function buildCommandArgs(options: Partial<CreateCustomOptions> & { name: string, templateType?: string }): string[] {
   const args: string[] = []
 
   // 项目名称
@@ -25,7 +25,7 @@ function buildCommandArgs(options: Partial<CreateCustomOptions> & { name: string
   }
 
   // UI组件库
-  if (options.UIName) {
+  if (options.UIName && options.UIName !== ' ') {
     args.push('-u', options.UIName)
   }
 
@@ -64,13 +64,18 @@ function buildCommandArgs(options: Partial<CreateCustomOptions> & { name: string
 /**
  * 执行创建命令
  */
-function executeCreateCommand(args: string[]): { success: boolean, error?: string } {
+export function executeCreateCommand(args: string[]): { success: boolean, error?: string } {
   const [command, ...commandArgs] = ['npx', 'create-uni@latest', ...args]
 
-  const { error } = sync(command, commandArgs, { stdio: 'pipe' })
+  const { error, status, stderr, stdout } = sync(command, commandArgs, { stdio: 'pipe' })
 
   if (error) {
     return { success: false, error: error.message }
+  }
+
+  if (status !== 0) {
+    const detail = stderr?.toString().trim() || stdout?.toString().trim()
+    return { success: false, error: detail || `命令执行失败，退出码: ${status ?? 'unknown'}` }
   }
 
   return { success: true }
@@ -101,6 +106,7 @@ export async function createWithTemplate(options: CreateWithTemplateOptions): Pr
 
   if (!canCreate) {
     return {
+      isError: true,
       content: [{
         type: 'text',
         text: message!,
@@ -118,6 +124,7 @@ export async function createWithTemplate(options: CreateWithTemplateOptions): Pr
 
   if (!result.success) {
     return {
+      isError: true,
       content: [{
         type: 'text',
         text: `创建项目失败: ${result.error}`,
@@ -126,7 +133,8 @@ export async function createWithTemplate(options: CreateWithTemplateOptions): Pr
   }
 
   const flattenedTemplates = flattenTemplateList(TEMPLATES)
-  const templateInfo = flattenedTemplates.find(t => t.value === options.templateType)?.description || options.templateType
+  const template = flattenedTemplates.find(t => t.value === options.templateType)
+  const templateInfo = template?.plainDescription || template?.description || options.templateType
 
   return {
     content: [{
@@ -154,6 +162,7 @@ export async function createCustom(options: CreateCustomOptions): Promise<CallTo
 
   if (!canCreate) {
     return {
+      isError: true,
       content: [{
         type: 'text',
         text: message!,
@@ -166,6 +175,7 @@ export async function createCustom(options: CreateCustomOptions): Promise<CallTo
 
   if (!result.success) {
     return {
+      isError: true,
       content: [{
         type: 'text',
         text: `创建项目失败: ${result.error}`,
@@ -178,7 +188,7 @@ export async function createCustom(options: CreateCustomOptions): Promise<CallTo
     features.push('✅ TypeScript支持')
   if (options.needsEslint)
     features.push('✅ ESLint代码规范')
-  if (options.UIName) {
+  if (options.UIName && options.UIName !== ' ') {
     const uiInfo = UI.find(ui => ui.value === options.UIName)?.hint || options.UIName
     features.push(`✅ UI组件库: ${uiInfo}`)
   }
