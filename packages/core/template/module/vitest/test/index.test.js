@@ -1,7 +1,9 @@
+/* global program */
 import { beforeAll, describe, expect, it } from 'vitest'
 
 describe('test title', () => {
-  let page: Page
+  /** @type {Page} */
+  let page
   beforeAll(async () => {
     page = await program.currentPage()
     await page.waitFor(3000)
