@@ -74,13 +74,32 @@ async function init() {
 
   const guiData = commandAction(argv)
 
-  const projectName = argv._[0] || guiData?.projectName
+  if (guiData) {
+    const guiProjectName = guiData.projectName || argv._[0] || 'uni-app'
+    const templateType = validateTemplateType(guiData.useTemplate)
+    const UIName = validateUIName(guiData.requireUI)
+    const cssType = validateCssType(guiData.requireCss)
+    const pluginList = validatePlugins(guiData.requiredPlugins)
+    const moduleList = validateModules(guiData.requiredModules)
 
-  if (!projectName) {
-    const { openConfigPanel } = await import('./tui')
-    result = await openConfigPanel()
+    const targetRoot = resolve(guiData.installationPath ?? process.cwd(), guiProjectName)
+    assertNotFile(targetRoot)
+    const shouldOverwrite = parseBoolFlag(argv.force) ? true : await askForceOverwrite(targetRoot, templateType)
+
+    result = {
+      projectName: guiProjectName,
+      shouldOverwrite,
+      templateType,
+      needsTypeScript: guiData.requireTypeScript,
+      pluginList,
+      moduleList,
+      UIName,
+      cssType,
+      needsEslint: guiData.requireESLint,
+    }
   }
   else if (argv._[0]) {
+    const projectName = argv._[0]
     const templateType = validateTemplateType(argv.templateType)
     const UIName = validateUIName(argv.UIName)
     const cssType = validateCssType(argv.cssType)
@@ -104,22 +123,8 @@ async function init() {
     }
   }
   else {
-    const templateType = validateTemplateType(guiData.useTemplate)
-    const UIName = validateUIName(guiData.requireUI)
-    const cssType = validateCssType(guiData.requireCss)
-    const pluginList = validatePlugins(guiData.requiredPlugins)
-    const moduleList = validateModules(guiData.requiredModules)
-    result = {
-      projectName: guiData.projectName,
-      shouldOverwrite: true,
-      templateType,
-      needsTypeScript: guiData.requireTypeScript,
-      pluginList,
-      moduleList,
-      UIName,
-      cssType,
-      needsEslint: guiData.requireESLint,
-    }
+    const { openConfigPanel } = await import('./tui')
+    result = await openConfigPanel()
   }
 
   const cwd = process.cwd()

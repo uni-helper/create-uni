@@ -27,35 +27,39 @@ export function actionGuiCLI() {
   const [command, ..._args] = fullCustomCommand.split(' ')
 
   process.env.CREATE_UNI_GUI_INPUT = input
-  const { error, stdout } = sync(command, [..._args], {
-    stdio: 'pipe',
+  const { error, status, stdout } = sync(command, [..._args], {
+    stdio: ['inherit', 'pipe', 'inherit'],
   })
 
   if (error)
     throw new Error(`Error executing command: ${error.message}`)
 
+  if (status !== 0)
+    throw new Error(`图形界面启动或运行失败（退出码：${status ?? 'unknown'}）`)
+
   let data: any
-  if (stdout.length > 0) {
-    const data_string = stdout.toString()
+  const rawOutput = stdout?.toString() ?? ''
+  const lines = rawOutput.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+  if (lines.length === 0)
+    process.exit(0)
+
+  for (let i = lines.length - 1; i >= 0; i--) {
     try {
-      const _data = JSON.parse(data_string)
-      if (_data.useTemplate) {
-        if (_data.projectName === '') {
-          _data.projectName = 'uni-app'
-        }
-        if (_data.useTemplate === 'custom') {
-          _data.useTemplate = null
-        }
-        data = _data
+      const parsed = JSON.parse(lines[i])
+      if (parsed && typeof parsed === 'object' && 'useTemplate' in parsed) {
+        if (parsed.useTemplate === 'custom')
+          parsed.useTemplate = null
+        data = parsed
+        break
       }
     }
     catch {
-      process.exit(0)
+      // 忽略包管理器（如 dlx）在 JSON 前输出的非结构化日志
     }
   }
 
-  if (!data?.projectName) {
-    process.exit(0)
-  }
+  if (!data)
+    throw new Error(`无法解析图形界面返回的配置数据：\n${rawOutput.trim()}`)
+
   return data
 }
