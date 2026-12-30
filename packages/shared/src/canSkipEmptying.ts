@@ -1,8 +1,11 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
 
 export function canSkipEmptying(dir: string) {
   if (!existsSync(dir))
     return true
+
+  if (!statSync(dir).isDirectory())
+    return false
 
   const files = readdirSync(dir)
   if (files.length === 0)

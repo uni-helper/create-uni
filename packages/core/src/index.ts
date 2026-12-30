@@ -9,6 +9,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
@@ -37,6 +38,19 @@ import {
   validateUIName,
 } from './utils/validateArgv'
 
+function parseBoolFlag(value: unknown): boolean {
+  if (typeof value === 'boolean')
+    return value
+  if (typeof value === 'string')
+    return value.toLowerCase() !== 'false' && value !== '0' && value !== ''
+  return Boolean(value)
+}
+
+function assertNotFile(target: string) {
+  if (existsSync(target) && !statSync(target).isDirectory())
+    throw new Error(`目标路径「${target}」已存在且不是目录，请更换项目名称。`)
+}
+
 async function init() {
   const argv = minimist(process.argv.slice(2), {
     alias: {
@@ -52,7 +66,8 @@ async function init() {
       gui: ['gui', 'g'],
       force: ['force', 'f'],
     },
-    string: ['_'],
+    boolean: ['needsTypeScript', 'needsEslint', 'help', 'info', 'gui', 'force'],
+    string: ['_', 'templateType', 'UIName', 'cssType', 'pluginList', 'moduleList'],
   })
 
   let result: Answers
@@ -72,18 +87,20 @@ async function init() {
     const pluginList = validatePlugins(argv.pluginList)
     const moduleList = validateModules(argv.moduleList)
 
-    const shouldOverwrite = argv.force ? true : await askForceOverwrite(projectName, templateType)
+    const targetRoot = resolve(process.cwd(), projectName)
+    assertNotFile(targetRoot)
+    const shouldOverwrite = parseBoolFlag(argv.force) ? true : await askForceOverwrite(targetRoot, templateType)
 
     result = {
       projectName,
       shouldOverwrite,
       templateType,
-      needsTypeScript: argv['needsTypeScript'!],
+      needsTypeScript: parseBoolFlag(argv.needsTypeScript),
       pluginList,
       moduleList,
       UIName,
       cssType,
-      needsEslint: argv['needsEslint'!],
+      needsEslint: parseBoolFlag(argv.needsEslint),
     }
   }
   else {
@@ -108,6 +125,8 @@ async function init() {
   const cwd = process.cwd()
   const root = resolve(guiData?.installationPath ?? cwd, result.projectName)
   const packageManager = getPkgManager()
+
+  assertNotFile(root)
 
   function emptyDir(dir: string) {
     if (!existsSync(dir))
