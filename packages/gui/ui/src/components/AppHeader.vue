@@ -1,7 +1,9 @@
 <script setup vapor lang="ts">
 import { USER_EVENT } from '@/constants/USER_EVENT'
 
-function dragWindow() {
+function dragWindow(event: MouseEvent) {
+  if (event.button !== 0)
+    return
   window.ipc.postMessage(USER_EVENT.DRAG_WINDOW)
 }
 </script>
@@ -10,7 +12,7 @@ function dragWindow() {
   <div
     class="flex select-none items-start p-6"
     style="app-region: drag"
-    @mousemove="dragWindow"
+    @mousedown="dragWindow"
   >
     <h1 class="text-3xl font-bold text-zinc-800 dark:text-zinc-200">
       Uni Creator
