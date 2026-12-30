@@ -12,17 +12,15 @@ class Ora {
     this.interval = null
   }
 
-  private setFinishMessage(newMessage: string): string {
-    return newMessage + ' '.repeat(this.message.length - newMessage.length)
-  }
-
   start(): Ora {
     let i = 0
-    process.stdout.write('\r' + `${green(this.frames[i % 9])} ${this.message}`)
-    this.interval = setInterval(() => {
-      process.stdout.write('\r' + `${green(this.frames[i % 9])} ${this.message}`)
+    const renderFrame = () => {
+      const frame = this.frames[i % this.frames.length]
+      process.stdout.write(`\r${green(frame)} ${this.message}`)
       i++
-    }, 100)
+    }
+    renderFrame()
+    this.interval = setInterval(renderFrame, 100)
     return this
   }
 
@@ -30,7 +28,9 @@ class Ora {
     if (!this.interval)
       return
     clearInterval(this.interval)
-    process.stdout.write('\r' + `${green(this.tick)} ${this.setFinishMessage(message)}\n`)
+    this.interval = null
+    const suffix = process.stdout.isTTY ? '\x1B[K' : ''
+    process.stdout.write(`\r${green(this.tick)} ${message}${suffix}\n`)
   }
 }
 

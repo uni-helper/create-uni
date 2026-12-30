@@ -78,7 +78,7 @@ async function getBaseEnvInfo() {
 }
 
 async function getUniAppInfo() {
-  console.log(generateBanner('@uni-create/info - 快速检测 uni-app 环境信息'))
+  console.log(generateBanner('@create-uni/info - 快速检测 uni-app 环境信息'))
   console.log()
   const loading = ora('正在获取环境信息...').start()
 
